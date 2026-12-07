@@ -1,0 +1,2684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apex Institute of Technology - Student Registration System</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              800: '#1e293b',
+              900: '#0f172a',
+              950: '#080d1a'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- React 18 & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel Standalone for in-browser JSX parsing -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fadeIn {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @media print {
+      body { background: white !important; color: black !important; }
+      header, aside, footer, button, .no-print { display: none !important; }
+      main { padding: 0 !important; margin: 0 !important; width: 100% !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased font-sans selection:bg-blue-600 selection:text-white">
+  <div id="root"></div>
+
+  <!-- Main React Application Script -->
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, createContext, useContext } = React;
+
+    // --- ICONS (Zero-dependency resilient inline SVGs) ---
+    const Icon = ({ name, className = "w-4 h-4", ...props }) => {
+      const icons = {
+        cap: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5" /></svg>,
+        user: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>,
+        file: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>,
+        search: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>,
+        clock: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
+        check: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
+        x: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
+        alert: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>,
+        upload: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>,
+        download: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>,
+        building: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>,
+        calendar: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>,
+        chart: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>,
+        settings: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>,
+        bell: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>,
+        eye: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>,
+        printer: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>,
+        trash: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>,
+        shield: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>,
+        plus: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" /></svg>,
+        arrowRight: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>,
+        arrowLeft: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>,
+        rotate: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>,
+        menu: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" /></svg>,
+        book: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>,
+        logout: <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+      };
+      return icons[name] || icons.file;
+    };
+
+    // --- SEED SAMPLE DATA (Indian College Context) ---
+    const SEED_USERS = {
+      student: { id: 'usr_std_1', name: 'Aarav Sharma', email: 'aarav.sharma@example.edu.in', role: 'student', phone: '+91 98450 12345', avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150' },
+      staff: { id: 'usr_stf_1', name: 'Dr. Meenakshi Sundaram', email: 'meenakshi.s@apextech.edu.in', role: 'staff', staffId: 'STF-REG-204', avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150' },
+      coordinator: { id: 'usr_crd_1', name: 'Prof. Rajesh Kulkarni', email: 'coordinator.cse@apextech.edu.in', role: 'coordinator', department: 'Computer Science and Engineering', staffId: 'CRD-CSE-102', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150' },
+      hod: { id: 'usr_hod_1', name: 'Dr. S. Radhakrishnan', email: 'hod.cse@apextech.edu.in', role: 'hod', department: 'Computer Science and Engineering', staffId: 'HOD-ENG-001', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150' },
+      admin: { id: 'usr_adm_1', name: 'Er. Vikramaditya Sen', email: 'admin@apextech.edu.in', role: 'admin', staffId: 'SYS-ADM-001', avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150' }
+    };
+
+    const SEED_DEPARTMENTS = [
+      { id: 'dept_cse', code: 'CSE', name: 'Computer Science and Engineering', hodName: 'Dr. S. Radhakrishnan', hodEmail: 'hod.cse@apextech.edu.in', totalSeats: 240, activeProgrammesCount: 4 },
+      { id: 'dept_it', code: 'IT', name: 'Information Technology', hodName: 'Dr. Sunita Deshmukh', hodEmail: 'hod.it@apextech.edu.in', totalSeats: 120, activeProgrammesCount: 3 },
+      { id: 'dept_ece', code: 'ECE', name: 'Electronics and Communication Engineering', hodName: 'Dr. K. V. Ramanathan', hodEmail: 'hod.ece@apextech.edu.in', totalSeats: 180, activeProgrammesCount: 3 },
+      { id: 'dept_eee', code: 'EEE', name: 'Electrical and Electronics Engineering', hodName: 'Dr. Ananya Mukherjee', hodEmail: 'hod.eee@apextech.edu.in', totalSeats: 120, activeProgrammesCount: 2 },
+      { id: 'dept_me', code: 'ME', name: 'Mechanical Engineering', hodName: 'Dr. Harish Chandra', hodEmail: 'hod.me@apextech.edu.in', totalSeats: 120, activeProgrammesCount: 2 },
+      { id: 'dept_ce', code: 'CE', name: 'Civil Engineering', hodName: 'Dr. P. Venkatrao', hodEmail: 'hod.ce@apextech.edu.in', totalSeats: 90, activeProgrammesCount: 2 }
+    ];
+
+    const SEED_PROGRAMMES = [
+      { id: 'prog_btech_cse', departmentId: 'dept_cse', code: 'BTECH-CSE', name: 'B.Tech in Computer Science and Engineering', degreeType: 'Undergraduate', durationYears: 4, totalSemesters: 8, totalSeats: 180 },
+      { id: 'prog_mtech_cse', departmentId: 'dept_cse', code: 'MTECH-CSE', name: 'M.Tech in Advanced Computer Science', degreeType: 'Postgraduate', durationYears: 2, totalSemesters: 4, totalSeats: 30 },
+      { id: 'prog_bca', departmentId: 'dept_cse', code: 'BCA', name: 'Bachelor of Computer Applications (BCA)', degreeType: 'Undergraduate', durationYears: 3, totalSemesters: 6, totalSeats: 60 },
+      { id: 'prog_mca', departmentId: 'dept_cse', code: 'MCA', name: 'Master of Computer Applications (MCA)', degreeType: 'Postgraduate', durationYears: 2, totalSemesters: 4, totalSeats: 60 },
+      { id: 'prog_btech_it', departmentId: 'dept_it', code: 'BTECH-IT', name: 'B.Tech in Information Technology', degreeType: 'Undergraduate', durationYears: 4, totalSemesters: 8, totalSeats: 120 },
+      { id: 'prog_btech_ece', departmentId: 'dept_ece', code: 'BTECH-ECE', name: 'B.Tech in Electronics & Communication', degreeType: 'Undergraduate', durationYears: 4, totalSemesters: 8, totalSeats: 120 },
+      { id: 'prog_btech_eee', departmentId: 'dept_eee', code: 'BTECH-EEE', name: 'B.Tech in Electrical & Electronics Engineering', degreeType: 'Undergraduate', durationYears: 4, totalSemesters: 8, totalSeats: 90 },
+      { id: 'prog_btech_me', departmentId: 'dept_me', code: 'BTECH-ME', name: 'B.Tech in Mechanical Engineering', degreeType: 'Undergraduate', durationYears: 4, totalSemesters: 8, totalSeats: 90 },
+      { id: 'prog_btech_ce', departmentId: 'dept_ce', code: 'BTECH-CE', name: 'B.Tech in Civil Engineering', degreeType: 'Undergraduate', durationYears: 4, totalSemesters: 8, totalSeats: 60 }
+    ];
+
+    const SEED_COURSES = [
+      { id: 'crs_cs101', programmeId: 'prog_btech_cse', code: 'CS101', name: 'Programming & Data Structures with C++', credits: 4, description: 'Core computer science algorithms and memory management' },
+      { id: 'crs_cs102', programmeId: 'prog_btech_cse', code: 'CS102', name: 'Object Oriented Programming with Java', credits: 4, description: 'Enterprise Java architecture and design patterns' },
+      { id: 'crs_cs103', programmeId: 'prog_btech_cse', code: 'CS103', name: 'Artificial Intelligence & Machine Learning Specialization', credits: 4, description: 'Neural networks, supervised algorithms, and deep learning' },
+      { id: 'crs_cs104', programmeId: 'prog_btech_cse', code: 'CS104', name: 'Cyber Security & Network Forensics Specialization', credits: 4, description: 'Penetration testing, cryptography, and defensive ops' },
+      { id: 'crs_it101', programmeId: 'prog_btech_it', code: 'IT101', name: 'Cloud Computing & DevOps Architecture', credits: 4, description: 'AWS, Kubernetes clusters, and automated CI/CD pipelines' },
+      { id: 'crs_ec101', programmeId: 'prog_btech_ece', code: 'EC101', name: 'VLSI Design & Embedded Systems', credits: 4, description: 'Verilog synthesis, FPGA prototyping, and SoC architectures' },
+      { id: 'crs_ee101', programmeId: 'prog_btech_eee', code: 'EE101', name: 'Electric Vehicle Powertrains & Smart Grids', credits: 4, description: 'Power systems, EV motor dynamics, and battery tech' },
+      { id: 'crs_me101', programmeId: 'prog_btech_me', code: 'ME101', name: 'Robotics & Computer Integrated Manufacturing', credits: 4, description: 'Kinematics, CNC precision machining, and mechatronics' },
+      { id: 'crs_ce101', programmeId: 'prog_btech_ce', code: 'CE101', name: 'Structural Engineering & Smart City Planning', credits: 4, description: 'Earthquake-resistant design and GIS mapping' }
+    ];
+
+    const SEED_APPLICATIONS = [
+      {
+        id: 'app_1',
+        applicationNumber: 'APP-2026-CSE-1001',
+        studentId: 'usr_std_1',
+        personalDetails: { fullName: 'Aarav Sharma', dob: '2008-04-12', gender: 'Male', email: 'aarav.sharma@example.edu.in', mobile: '+91 98450 12345', parentName: 'Ramesh Sharma', parentRelation: 'Father', parentContact: '+91 98450 67891', address: 'Flat 402, Royal Palms, Bannerghatta Road', city: 'Bengaluru', state: 'Karnataka', pincode: '560076', category: 'General' },
+        academicDetails: { previousQualification: 'Senior Secondary (12th Standard)', previousInstitution: 'Delhi Public School, Bangalore South', boardOrUniversity: 'CBSE Board', passingYear: '2026', totalMarks: 500, obtainedMarks: 468, percentage: 93.6, hallTicketNumber: 'CBSE-2026-1184920' },
+        programmeSelection: { departmentId: 'dept_cse', departmentName: 'Computer Science and Engineering', programmeId: 'prog_btech_cse', programmeName: 'B.Tech in Computer Science and Engineering', courseId: 'crs_cs103', courseName: 'Artificial Intelligence & Machine Learning Specialization', semester: '1st Semester', academicYear: '2026-2027' },
+        documents: [
+          { id: 'd1', name: 'Class_12_Marksheet.pdf', type: 'Marksheet', size: '1.4 MB', uploadDate: '2026-06-15', status: 'Verified' },
+          { id: 'd2', name: 'Aadhaar_National_ID.pdf', type: 'ID Proof', size: '820 KB', uploadDate: '2026-06-15', status: 'Verified' }
+        ],
+        status: 'Approved',
+        submissionDate: '2026-06-15 11:24 AM',
+        lastUpdatedDate: '2026-06-18 03:45 PM',
+        staffRemarks: 'All academic credentials verified successfully. Merit seat confirmed under General Quota.',
+        auditTrail: [
+          { id: 'at1', timestamp: '2026-06-15 11:24 AM', action: 'Application Submitted', actor: 'Aarav Sharma', role: 'Student' },
+          { id: 'at2', timestamp: '2026-06-18 03:45 PM', action: 'Application Approved', actor: 'Dr. Meenakshi Sundaram', role: 'Staff', remarks: 'Merit quota seat confirmed.' }
+        ]
+      },
+      {
+        id: 'app_2',
+        applicationNumber: 'APP-2026-CSE-1002',
+        studentId: 'usr_std_2',
+        personalDetails: { fullName: 'Priya Patel', dob: '2008-08-21', gender: 'Female', email: 'priya.patel@samplemail.in', mobile: '+91 97230 45678', parentName: 'Mukesh Patel', parentRelation: 'Father', parentContact: '+91 97230 11223', address: 'B-12, Shanti Niketan Society', city: 'Ahmedabad', state: 'Gujarat', pincode: '380054', category: 'OBC' },
+        academicDetails: { previousQualification: 'Higher Secondary Certificate (HSC)', previousInstitution: 'St. Xavier\'s High School', boardOrUniversity: 'Gujarat State Board', passingYear: '2026', totalMarks: 650, obtainedMarks: 582, percentage: 89.5, hallTicketNumber: 'GSEB-2026-884912' },
+        programmeSelection: { departmentId: 'dept_cse', departmentName: 'Computer Science and Engineering', programmeId: 'prog_btech_cse', programmeName: 'B.Tech in Computer Science and Engineering', courseId: 'crs_cs104', courseName: 'Cyber Security & Network Forensics Specialization', semester: '1st Semester', academicYear: '2026-2027' },
+        documents: [
+          { id: 'd3', name: 'HSC_Marksheet.pdf', type: 'Marksheet', size: '2.1 MB', uploadDate: '2026-06-19', status: 'Pending Verification' },
+          { id: 'd4', name: 'Aadhaar_Card.pdf', type: 'ID Proof', size: '640 KB', uploadDate: '2026-06-19', status: 'Pending Verification' }
+        ],
+        status: 'Submitted',
+        submissionDate: '2026-06-19 04:10 PM',
+        lastUpdatedDate: '2026-06-19 04:10 PM',
+        auditTrail: [{ id: 'at3', timestamp: '2026-06-19 04:10 PM', action: 'Application Submitted', actor: 'Priya Patel', role: 'Student' }]
+      },
+      {
+        id: 'app_3',
+        applicationNumber: 'APP-2026-IT-1003',
+        studentId: 'usr_std_3',
+        personalDetails: { fullName: 'Rohan Verma', dob: '2007-11-05', gender: 'Male', email: 'rohan.verma@samplemail.in', mobile: '+91 99100 88224', parentName: 'Alok Verma', parentRelation: 'Father', parentContact: '+91 99100 55441', address: 'Flat 101, Sector 62', city: 'Noida', state: 'Uttar Pradesh', pincode: '201309', category: 'General' },
+        academicDetails: { previousQualification: 'Senior School Certificate (12th)', previousInstitution: 'Apeejay School, Noida', boardOrUniversity: 'CBSE Board', passingYear: '2026', totalMarks: 500, obtainedMarks: 412, percentage: 82.4, hallTicketNumber: 'CBSE-2026-449102' },
+        programmeSelection: { departmentId: 'dept_it', departmentName: 'Information Technology', programmeId: 'prog_btech_it', programmeName: 'B.Tech in Information Technology', courseId: 'crs_it101', courseName: 'Cloud Computing & DevOps Architecture', semester: '1st Semester', academicYear: '2026-2027' },
+        documents: [
+          { id: 'd5', name: '12th_Marksheet_Blurred.pdf', type: 'Marksheet', size: '1.1 MB', uploadDate: '2026-06-16', status: 'Re-upload Required', remarks: 'Marksheet serial number is unreadable.' }
+        ],
+        status: 'Correction Required',
+        submissionDate: '2026-06-16 02:30 PM',
+        lastUpdatedDate: '2026-06-18 11:15 AM',
+        staffRemarks: 'The Class 12th marksheet scan is blurry and serial numbers are not readable. Please upload a clear scanned color PDF copy.',
+        auditTrail: [
+          { id: 'at4', timestamp: '2026-06-16 02:30 PM', action: 'Application Submitted', actor: 'Rohan Verma', role: 'Student' },
+          { id: 'at5', timestamp: '2026-06-18 11:15 AM', action: 'Correction Requested', actor: 'Dr. Meenakshi Sundaram', role: 'Staff', remarks: 'Blurry marksheet' }
+        ]
+      },
+      {
+        id: 'app_4',
+        applicationNumber: 'APP-2026-ECE-1004',
+        studentId: 'usr_std_4',
+        personalDetails: { fullName: 'Ananya Iyer', dob: '2008-01-30', gender: 'Female', email: 'ananya.iyer@samplemail.in', mobile: '+91 94441 23456', parentName: 'Sundaresan Iyer', parentRelation: 'Father', parentContact: '+91 94441 98765', address: 'Plot 14, Gandhi Nagar, Adyar', city: 'Chennai', state: 'Tamil Nadu', pincode: '600020', category: 'General' },
+        academicDetails: { previousQualification: 'Higher Secondary (12th)', previousInstitution: 'Chettinad Vidyashram', boardOrUniversity: 'Tamil Nadu State Board', passingYear: '2026', totalMarks: 600, obtainedMarks: 574, percentage: 95.6, hallTicketNumber: 'TNSB-2026-773192' },
+        programmeSelection: { departmentId: 'dept_ece', departmentName: 'Electronics and Communication Engineering', programmeId: 'prog_btech_ece', programmeName: 'B.Tech in Electronics & Communication', courseId: 'crs_ec101', courseName: 'VLSI Design & Embedded Systems', semester: '1st Semester', academicYear: '2026-2027' },
+        documents: [{ id: 'd6', name: 'Plus2_Marksheet.pdf', type: 'Marksheet', size: '1.8 MB', uploadDate: '2026-06-17', status: 'Verified' }],
+        status: 'Approved',
+        submissionDate: '2026-06-17 09:45 AM',
+        lastUpdatedDate: '2026-06-19 01:20 PM',
+        staffRemarks: 'Outstanding merit score. Admitted into ECE Honours track.',
+        auditTrail: [{ id: 'at6', timestamp: '2026-06-17 09:45 AM', action: 'Application Submitted', actor: 'Ananya Iyer', role: 'Student' }, { id: 'at7', timestamp: '2026-06-19 01:20 PM', action: 'Application Approved', actor: 'Dr. Meenakshi Sundaram', role: 'Staff' }]
+      },
+      {
+        id: 'app_5',
+        applicationNumber: 'APP-2026-CE-1005',
+        studentId: 'usr_std_5',
+        personalDetails: { fullName: 'Aditya Joshi', dob: '2007-09-10', gender: 'Male', email: 'aditya.joshi@samplemail.in', mobile: '+91 94220 77112', parentName: 'Shrikant Joshi', parentRelation: 'Father', parentContact: '+91 94220 33445', address: '15/A Prabhat Road', city: 'Pune', state: 'Maharashtra', pincode: '411004', category: 'General' },
+        academicDetails: { previousQualification: 'Higher Secondary (12th)', previousInstitution: 'Fergusson College', boardOrUniversity: 'Maharashtra State Board', passingYear: '2026', totalMarks: 600, obtainedMarks: 320, percentage: 53.3, hallTicketNumber: 'MSB-2026-89412' },
+        programmeSelection: { departmentId: 'dept_ce', departmentName: 'Civil Engineering', programmeId: 'prog_btech_ce', programmeName: 'B.Tech in Civil Engineering', courseId: 'crs_ce101', courseName: 'Structural Engineering & Smart City Planning', semester: '1st Semester', academicYear: '2026-2027' },
+        documents: [{ id: 'd7', name: '12th_Memo.pdf', type: 'Marksheet', size: '1.5 MB', uploadDate: '2026-06-14', status: 'Rejected' }],
+        status: 'Rejected',
+        submissionDate: '2026-06-14 11:00 AM',
+        lastUpdatedDate: '2026-06-16 04:00 PM',
+        rejectionReason: 'Does not satisfy the minimum aggregate eligibility criteria of 60% in Physics, Chemistry, and Mathematics (PCM). Obtained: 53.3%.',
+        staffRemarks: 'Eligibility criteria not met as per AICTE statutory guidelines.',
+        auditTrail: [{ id: 'at8', timestamp: '2026-06-14 11:00 AM', action: 'Application Submitted', actor: 'Aditya Joshi', role: 'Student' }, { id: 'at9', timestamp: '2026-06-16 04:00 PM', action: 'Application Rejected', actor: 'Dr. Meenakshi Sundaram', role: 'Staff' }]
+      },
+      {
+        id: 'app_6',
+        applicationNumber: 'APP-2026-CSE-1006',
+        studentId: 'usr_std_6',
+        personalDetails: { fullName: 'Sneha Reddy', dob: '2008-03-18', gender: 'Female', email: 'sneha.reddy@samplemail.in', mobile: '+91 99890 33445', parentName: 'Venkat Reddy', parentRelation: 'Father', parentContact: '+91 99890 11998', address: 'House 8-2-293, Banjara Hills', city: 'Hyderabad', state: 'Telangana', pincode: '500034', category: 'General' },
+        academicDetails: { previousQualification: 'Intermediate (10+2)', previousInstitution: 'Sri Chaitanya Junior College', boardOrUniversity: 'Telangana Intermediate Board', passingYear: '2026', totalMarks: 1000, obtainedMarks: 948, percentage: 94.8, hallTicketNumber: 'TSBIE-2026-904128' },
+        programmeSelection: { departmentId: 'dept_cse', departmentName: 'Computer Science and Engineering', programmeId: 'prog_btech_cse', programmeName: 'B.Tech in Computer Science and Engineering', courseId: 'crs_cs101', courseName: 'Programming & Data Structures with C++', semester: '1st Semester', academicYear: '2026-2027' },
+        documents: [{ id: 'd8', name: 'Inter_Memo.pdf', type: 'Marksheet', size: '1.6 MB', uploadDate: '2026-06-18', status: 'Verified' }],
+        status: 'Approved',
+        submissionDate: '2026-06-18 08:30 AM',
+        lastUpdatedDate: '2026-06-20 02:15 PM',
+        staffRemarks: 'High merit profile. Direct admission confirmed in CSE.',
+        auditTrail: [{ id: 'at10', timestamp: '2026-06-18 08:30 AM', action: 'Application Submitted', actor: 'Sneha Reddy', role: 'Student' }]
+      },
+      {
+        id: 'app_7',
+        applicationNumber: 'APP-2026-EEE-1007',
+        studentId: 'usr_std_7',
+        personalDetails: { fullName: 'Rahul Deshmukh', dob: '2007-12-02', gender: 'Male', email: 'rahul.deshmukh@samplemail.in', mobile: '+91 98230 99887', parentName: 'Sanjay Deshmukh', parentRelation: 'Father', parentContact: '+91 98230 44556', address: 'Plot 45, Nandanvan', city: 'Nagpur', state: 'Maharashtra', pincode: '440009', category: 'OBC' },
+        academicDetails: { previousQualification: 'Diploma in Electrical Engineering', previousInstitution: 'Govt Polytechnic Nagpur', boardOrUniversity: 'MSBTE', passingYear: '2026', totalMarks: 1600, obtainedMarks: 1376, percentage: 86.0, hallTicketNumber: 'MSBTE-2026-22419' },
+        programmeSelection: { departmentId: 'dept_eee', departmentName: 'Electrical and Electronics Engineering', programmeId: 'prog_btech_eee', programmeName: 'B.Tech in Electrical & Electronics Engineering', courseId: 'crs_ee101', courseName: 'Electric Vehicle Powertrains & Smart Grids', semester: '3rd Semester (Lateral Entry)', academicYear: '2026-2027' },
+        documents: [{ id: 'd9', name: 'Diploma_Marksheet.pdf', type: 'Marksheet', size: '2.4 MB', uploadDate: '2026-06-20', status: 'Pending Verification' }],
+        status: 'Resubmitted',
+        submissionDate: '2026-06-15 03:00 PM',
+        lastUpdatedDate: '2026-06-20 11:10 AM',
+        staffRemarks: 'Candidate uploaded refreshed category certification on 20 June.',
+        auditTrail: [{ id: 'at11', timestamp: '2026-06-20 11:10 AM', action: 'Application Resubmitted', actor: 'Rahul Deshmukh', role: 'Student' }]
+      },
+      {
+        id: 'app_8',
+        applicationNumber: 'APP-2026-ME-1008',
+        studentId: 'usr_std_8',
+        personalDetails: { fullName: 'Vikram Malhotra', dob: '2007-07-14', gender: 'Male', email: 'vikram.m@samplemail.in', mobile: '+91 98190 66778', parentName: 'Deepak Malhotra', parentRelation: 'Father', parentContact: '+91 98190 22334', address: 'Hiranandani Gardens, Powai', city: 'Mumbai', state: 'Maharashtra', pincode: '400076', category: 'General' },
+        academicDetails: { previousQualification: 'Higher Secondary (HSC)', previousInstitution: 'Mithibai College, Mumbai', boardOrUniversity: 'Maharashtra State Board', passingYear: '2026', totalMarks: 600, obtainedMarks: 462, percentage: 77.0, hallTicketNumber: 'MSB-2026-30291' },
+        programmeSelection: { departmentId: 'dept_me', departmentName: 'Mechanical Engineering', programmeId: 'prog_btech_me', programmeName: 'B.Tech in Mechanical Engineering', courseId: 'crs_me101', courseName: 'Robotics & Computer Integrated Manufacturing', semester: '1st Semester', academicYear: '2026-2027' },
+        documents: [{ id: 'd10', name: 'HSC_Passing.pdf', type: 'Marksheet', size: '1.2 MB', uploadDate: '2026-06-20', status: 'Pending Verification' }],
+        status: 'Submitted',
+        submissionDate: '2026-06-20 10:00 AM',
+        lastUpdatedDate: '2026-06-20 10:00 AM',
+        auditTrail: [{ id: 'at12', timestamp: '2026-06-20 10:00 AM', action: 'Application Submitted', actor: 'Vikram Malhotra', role: 'Student' }]
+      },
+      {
+        id: 'app_9',
+        applicationNumber: 'APP-2026-CSE-1009',
+        studentId: 'usr_std_9',
+        personalDetails: { fullName: 'Kavya Nair', dob: '2008-05-25', gender: 'Female', email: 'kavya.nair@samplemail.in', mobile: '+91 94470 55667', parentName: 'Gopinath Nair', parentRelation: 'Father', parentContact: '+91 94470 22331', address: 'Sobha City, Puzhakkal', city: 'Thrissur', state: 'Kerala', pincode: '680553', category: 'General' },
+        academicDetails: { previousQualification: 'Plus Two (DHSE)', previousInstitution: 'Devamatha CMI School', boardOrUniversity: 'Kerala State Board', passingYear: '2026', totalMarks: 1200, obtainedMarks: 1116, percentage: 93.0, hallTicketNumber: 'DHSE-2026-559124' },
+        programmeSelection: { departmentId: 'dept_cse', departmentName: 'Computer Science and Engineering', programmeId: 'prog_bca', programmeName: 'Bachelor of Computer Applications (BCA)', courseId: 'crs_cs102', courseName: 'Object Oriented Programming with Java', semester: '1st Semester', academicYear: '2026-2027' },
+        documents: [{ id: 'd11', name: 'DHSE_PlusTwo.pdf', type: 'Marksheet', size: '2.0 MB', uploadDate: '2026-06-19', status: 'Pending Verification' }],
+        status: 'Submitted',
+        submissionDate: '2026-06-19 02:45 PM',
+        lastUpdatedDate: '2026-06-19 02:45 PM',
+        auditTrail: [{ id: 'at13', timestamp: '2026-06-19 02:45 PM', action: 'Application Submitted', actor: 'Kavya Nair', role: 'Student' }]
+      },
+      {
+        id: 'app_10',
+        applicationNumber: 'APP-2026-CSE-1010',
+        studentId: 'usr_std_10',
+        personalDetails: { fullName: 'Pooja Gupta', dob: '2004-06-17', gender: 'Female', email: 'pooja.gupta@samplemail.in', mobile: '+91 98300 44556', parentName: 'Ravi Gupta', parentRelation: 'Father', parentContact: '+91 98300 11223', address: '24 Park Street', city: 'Kolkata', state: 'West Bengal', pincode: '700016', category: 'General' },
+        academicDetails: { previousQualification: 'B.Sc. in Computer Science', previousInstitution: 'St. Xavier\'s College, Kolkata', boardOrUniversity: 'Calcutta University', passingYear: '2026', totalMarks: 2400, obtainedMarks: 2040, percentage: 85.0, hallTicketNumber: 'CU-BSC-2026-9901' },
+        programmeSelection: { departmentId: 'dept_cse', departmentName: 'Computer Science and Engineering', programmeId: 'prog_mca', programmeName: 'Master of Computer Applications (MCA)', courseId: 'crs_cs102', courseName: 'Object Oriented Programming with Java', semester: '1st Semester', academicYear: '2026-2027' },
+        documents: [{ id: 'd12', name: 'BSc_Transcript.pdf', type: 'Marksheet', size: '3.1 MB', uploadDate: '2026-06-16', status: 'Verified' }],
+        status: 'Approved',
+        submissionDate: '2026-06-16 11:20 AM',
+        lastUpdatedDate: '2026-06-18 04:30 PM',
+        staffRemarks: 'Graduation transcript and entrance score verified for MCA.',
+        auditTrail: [{ id: 'at14', timestamp: '2026-06-18 04:30 PM', action: 'Application Approved', actor: 'Dr. Meenakshi Sundaram', role: 'Staff' }]
+      },
+      {
+        id: 'app_11',
+        applicationNumber: 'APP-2026-CSE-1011',
+        studentId: 'usr_std_11',
+        personalDetails: { fullName: 'Siddharth Mehta', dob: '2008-02-14', gender: 'Male', email: 'siddharth.m@samplemail.in', mobile: '+91 98200 11990', parentName: 'Nitin Mehta', parentRelation: 'Father', parentContact: '+91 98200 44332', address: '72 Marine Lines', city: 'Mumbai', state: 'Maharashtra', pincode: '400020', category: 'General' },
+        academicDetails: { previousQualification: 'Senior Secondary (12th)', previousInstitution: 'Cathedral and John Connon', boardOrUniversity: 'ISC Board', passingYear: '2026', totalMarks: 500, obtainedMarks: 455, percentage: 91.0, hallTicketNumber: 'ISC-2026-443219' },
+        programmeSelection: { departmentId: 'dept_cse', departmentName: 'Computer Science and Engineering', programmeId: 'prog_btech_cse', programmeName: 'B.Tech in Computer Science and Engineering', courseId: 'crs_cs103', courseName: 'Artificial Intelligence & Machine Learning Specialization', semester: '1st Semester', academicYear: '2026-2027' },
+        documents: [{ id: 'd13', name: 'ISC_Statement.pdf', type: 'Marksheet', size: '1.7 MB', uploadDate: '2026-06-20', status: 'Pending Verification' }],
+        status: 'Submitted',
+        submissionDate: '2026-06-20 03:15 PM',
+        lastUpdatedDate: '2026-06-20 03:15 PM',
+        auditTrail: [{ id: 'at15', timestamp: '2026-06-20 03:15 PM', action: 'Application Submitted', actor: 'Siddharth Mehta', role: 'Student' }]
+      },
+      {
+        id: 'app_12',
+        applicationNumber: 'APP-2026-IT-1012',
+        studentId: 'usr_std_12',
+        personalDetails: { fullName: 'Divya Krishnan', dob: '2008-07-09', gender: 'Female', email: 'divya.k@samplemail.in', mobile: '+91 94450 78901', parentName: 'R. Krishnan', parentRelation: 'Father', parentContact: '+91 94450 12389', address: 'Green Meadows, Thiruvanmiyur', city: 'Chennai', state: 'Tamil Nadu', pincode: '600041', category: 'General' },
+        academicDetails: { previousQualification: 'Higher Secondary (12th)', previousInstitution: 'PSBB Millennium', boardOrUniversity: 'CBSE Board', passingYear: '2026', totalMarks: 500, obtainedMarks: 440, percentage: 88.0, hallTicketNumber: 'CBSE-2026-891043' },
+        programmeSelection: { departmentId: 'dept_it', departmentName: 'Information Technology', programmeId: 'prog_btech_it', programmeName: 'B.Tech in Information Technology', courseId: 'crs_it101', courseName: 'Cloud Computing & DevOps Architecture', semester: '1st Semester', academicYear: '2026-2027' },
+        documents: [{ id: 'd14', name: 'CBSE_12th.pdf', type: 'Marksheet', size: '1.3 MB', uploadDate: '2026-06-18', status: 'Pending Verification' }],
+        status: 'Under Verification',
+        submissionDate: '2026-06-18 01:00 PM',
+        lastUpdatedDate: '2026-06-19 10:00 AM',
+        staffRemarks: 'Assigned to Staff Dr. Meenakshi for academic memo check.',
+        auditTrail: [{ id: 'at16', timestamp: '2026-06-19 10:00 AM', action: 'Moved to Under Verification', actor: 'Dr. Meenakshi Sundaram', role: 'Staff' }]
+      },
+      {
+        id: 'app_13',
+        applicationNumber: 'APP-2026-ECE-1013',
+        studentId: 'usr_std_13',
+        personalDetails: { fullName: 'Manoj Kumar', dob: '2007-10-19', gender: 'Male', email: 'manoj.kumar@samplemail.in', mobile: '+91 97890 22345', parentName: 'Suresh Kumar', parentRelation: 'Father', parentContact: '+91 97890 66778', address: '22 Cross Road, Gandhipuram', city: 'Coimbatore', state: 'Tamil Nadu', pincode: '641012', category: 'OBC' },
+        academicDetails: { previousQualification: 'Higher Secondary (12th)', previousInstitution: 'Suguna PIP School', boardOrUniversity: 'Tamil Nadu State Board', passingYear: '2026', totalMarks: 600, obtainedMarks: 498, percentage: 83.0, hallTicketNumber: 'TNSB-2026-443918' },
+        programmeSelection: { departmentId: 'dept_ece', departmentName: 'Electronics and Communication Engineering', programmeId: 'prog_btech_ece', programmeName: 'B.Tech in Electronics & Communication', courseId: 'crs_ec101', courseName: 'VLSI Design & Embedded Systems', semester: '1st Semester', academicYear: '2026-2027' },
+        documents: [{ id: 'd15', name: 'Plus2_Memo.pdf', type: 'Marksheet', size: '1.9 MB', uploadDate: '2026-06-17', status: 'Verified' }],
+        status: 'Approved',
+        submissionDate: '2026-06-17 04:20 PM',
+        lastUpdatedDate: '2026-06-19 05:00 PM',
+        staffRemarks: 'Verified and approved under ECE quota.',
+        auditTrail: [{ id: 'at17', timestamp: '2026-06-19 05:00 PM', action: 'Application Approved', actor: 'Dr. Meenakshi Sundaram', role: 'Staff' }]
+      },
+      {
+        id: 'app_14',
+        applicationNumber: 'APP-2026-ME-1014',
+        studentId: 'usr_std_14',
+        personalDetails: { fullName: 'Ritu Choudhary', dob: '2008-04-03', gender: 'Female', email: 'ritu.c@samplemail.in', mobile: '+91 94140 12399', parentName: 'Mahendra Choudhary', parentRelation: 'Father', parentContact: '+91 94140 77881', address: 'Plot 89, Malviya Nagar', city: 'Jaipur', state: 'Rajasthan', pincode: '302017', category: 'General' },
+        academicDetails: { previousQualification: 'Senior Secondary (12th)', previousInstitution: 'Maharaja Sawai Man Singh', boardOrUniversity: 'CBSE Board', passingYear: '2026', totalMarks: 500, obtainedMarks: 405, percentage: 81.0, hallTicketNumber: 'CBSE-2026-302911' },
+        programmeSelection: { departmentId: 'dept_me', departmentName: 'Mechanical Engineering', programmeId: 'prog_btech_me', programmeName: 'B.Tech in Mechanical Engineering', courseId: 'crs_me101', courseName: 'Robotics & Computer Integrated Manufacturing', semester: '1st Semester', academicYear: '2026-2027' },
+        documents: [{ id: 'd16', name: 'CBSE_12th.pdf', type: 'Marksheet', size: '1.4 MB', uploadDate: '2026-06-19', status: 'Pending Verification' }],
+        status: 'Submitted',
+        submissionDate: '2026-06-19 11:30 AM',
+        lastUpdatedDate: '2026-06-19 11:30 AM',
+        auditTrail: [{ id: 'at18', timestamp: '2026-06-19 11:30 AM', action: 'Application Submitted', actor: 'Ritu Choudhary', role: 'Student' }]
+      },
+      {
+        id: 'app_15',
+        applicationNumber: 'APP-2026-CSE-1015',
+        studentId: 'usr_std_15',
+        personalDetails: { fullName: 'Karthik Ramanathan', dob: '2008-09-08', gender: 'Male', email: 'karthik.r@samplemail.in', mobile: '+91 98410 88992', parentName: 'Ramanathan S.', parentRelation: 'Father', parentContact: '+91 98410 44551', address: 'Flat 304, Ceebros, Velachery', city: 'Chennai', state: 'Tamil Nadu', pincode: '600042', category: 'General' },
+        academicDetails: { previousQualification: 'Higher Secondary (12th)', previousInstitution: 'DAV Boys School', boardOrUniversity: 'CBSE Board', passingYear: '2026', totalMarks: 500, obtainedMarks: 472, percentage: 94.4, hallTicketNumber: 'CBSE-2026-991208' },
+        programmeSelection: { departmentId: 'dept_cse', departmentName: 'Computer Science and Engineering', programmeId: 'prog_btech_cse', programmeName: 'B.Tech in Computer Science and Engineering', courseId: 'crs_cs103', courseName: 'Artificial Intelligence & Machine Learning Specialization', semester: '1st Semester', academicYear: '2026-2027' },
+        documents: [{ id: 'd17', name: 'CBSE_12th_Original.pdf', type: 'Marksheet', size: '1.8 MB', uploadDate: '2026-06-17', status: 'Verified' }],
+        status: 'Approved',
+        submissionDate: '2026-06-17 10:15 AM',
+        lastUpdatedDate: '2026-06-19 02:40 PM',
+        staffRemarks: 'Distinction aggregate in PCM. Approved for admission in CSE.',
+        auditTrail: [{ id: 'at19', timestamp: '2026-06-19 02:40 PM', action: 'Application Approved', actor: 'Dr. Meenakshi Sundaram', role: 'Staff' }]
+      },
+      {
+        id: 'app_16',
+        applicationNumber: 'APP-2026-CSE-DRAFT',
+        studentId: 'usr_std_1',
+        personalDetails: { fullName: 'Aarav Sharma', dob: '2008-04-12', gender: 'Male', email: 'aarav.sharma@example.edu.in', mobile: '+91 98450 12345', parentName: 'Ramesh Sharma', parentRelation: 'Father', parentContact: '+91 98450 67891', address: 'Bannerghatta Road', city: 'Bengaluru', state: 'Karnataka', pincode: '560076', category: 'General' },
+        academicDetails: { previousQualification: 'Senior Secondary (12th)', previousInstitution: 'DPS Bangalore South', boardOrUniversity: 'CBSE', passingYear: '2026', totalMarks: 500, obtainedMarks: 468, percentage: 93.6, hallTicketNumber: 'CBSE-2026-1184920' },
+        programmeSelection: { departmentId: 'dept_it', departmentName: 'Information Technology', programmeId: 'prog_btech_it', programmeName: 'B.Tech in Information Technology', courseId: 'crs_it101', courseName: 'Cloud Computing & DevOps Architecture', semester: '1st Semester', academicYear: '2026-2027' },
+        documents: [],
+        status: 'Draft',
+        submissionDate: '2026-06-20 09:15 AM',
+        lastUpdatedDate: '2026-06-20 09:15 AM',
+        auditTrail: [{ id: 'at20', timestamp: '2026-06-20 09:15 AM', action: 'Draft Created', actor: 'Aarav Sharma', role: 'Student' }]
+      }
+    ];
+
+    const SEED_NOTIFICATIONS = [
+      { id: 'n1', userId: 'usr_std_1', title: 'Registration Application Approved 🎉', message: 'Congratulations Aarav! Your application APP-2026-CSE-1001 for B.Tech CSE has been approved by the Registration Cell.', timestamp: '2 hours ago', read: false, type: 'success' },
+      { id: 'n2', userId: 'usr_std_1', title: 'Document Verification Status', message: 'Your Class 12th Marksheet and Aadhaar card were verified successfully.', timestamp: '1 day ago', read: true, type: 'info' },
+      { id: 'n3', userId: 'usr_stf_1', title: 'New Application Submitted', message: 'Candidate Siddharth Mehta submitted application APP-2026-CSE-1011 for B.Tech CSE.', timestamp: '3 hours ago', read: false, type: 'info' },
+      { id: 'n4', userId: 'usr_std_3', title: 'Correction Requested on Application', message: 'Staff requested re-upload of your Class 12th marksheet due to blurry scan.', timestamp: '2 days ago', read: false, type: 'warning' }
+    ];
+
+    // --- CONTEXT ---
+    const AppContext = createContext(null);
+
+    const AppProvider = ({ children }) => {
+      const [currentUser, setCurrentUser] = useState(() => {
+        try {
+          const s = localStorage.getItem('srs_user');
+          return s ? JSON.parse(s) : SEED_USERS.student;
+        } catch { return SEED_USERS.student; }
+      });
+
+      const [applications, setApplications] = useState(() => {
+        try {
+          const s = localStorage.getItem('srs_apps');
+          return s ? JSON.parse(s) : SEED_APPLICATIONS;
+        } catch { return SEED_APPLICATIONS; }
+      });
+
+      const [departments, setDepartments] = useState(() => {
+        try {
+          const s = localStorage.getItem('srs_depts');
+          return s ? JSON.parse(s) : SEED_DEPARTMENTS;
+        } catch { return SEED_DEPARTMENTS; }
+      });
+
+      const [programmes, setProgrammes] = useState(() => {
+        try {
+          const s = localStorage.getItem('srs_progs');
+          return s ? JSON.parse(s) : SEED_PROGRAMMES;
+        } catch { return SEED_PROGRAMMES; }
+      });
+
+      const [courses, setCourses] = useState(() => {
+        try {
+          const s = localStorage.getItem('srs_crs');
+          return s ? JSON.parse(s) : SEED_COURSES;
+        } catch { return SEED_COURSES; }
+      });
+
+      const [notifications, setNotifications] = useState(() => {
+        try {
+          const s = localStorage.getItem('srs_notifs');
+          return s ? JSON.parse(s) : SEED_NOTIFICATIONS;
+        } catch { return SEED_NOTIFICATIONS; }
+      });
+
+      const [settings, setSettings] = useState({
+        academicYear: '2026-2027',
+        portalOpen: true,
+        applicationDeadline: '2026-07-31',
+        lateFeeDeadline: '2026-08-15',
+        maxApplicationsPerStudent: 3,
+        requireAadhaarVerification: true
+      });
+
+      // LocalStorage sync
+      useEffect(() => { localStorage.setItem('srs_user', JSON.stringify(currentUser)); }, [currentUser]);
+      useEffect(() => { localStorage.setItem('srs_apps', JSON.stringify(applications)); }, [applications]);
+      useEffect(() => { localStorage.setItem('srs_depts', JSON.stringify(departments)); }, [departments]);
+      useEffect(() => { localStorage.setItem('srs_progs', JSON.stringify(programmes)); }, [programmes]);
+      useEffect(() => { localStorage.setItem('srs_crs', JSON.stringify(courses)); }, [courses]);
+      useEffect(() => { localStorage.setItem('srs_notifs', JSON.stringify(notifications)); }, [notifications]);
+
+      const switchRole = (role) => {
+        if (SEED_USERS[role]) setCurrentUser(SEED_USERS[role]);
+      };
+
+      const login = (email, role) => {
+        const u = SEED_USERS[role] || { id: 'u_' + Date.now(), name: email.split('@')[0], email, role };
+        setCurrentUser({ ...u, email });
+      };
+
+      const submitApplication = (data, isDraft = false) => {
+        const rnd = Math.floor(1000 + Math.random() * 9000);
+        const deptCode = departments.find(d => d.id === data.programmeSelection?.departmentId)?.code || 'GEN';
+        const appNum = `APP-2026-${deptCode}-${rnd}`;
+        const now = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+
+        const newApp = {
+          id: 'app_' + Date.now(),
+          applicationNumber: appNum,
+          studentId: currentUser.id,
+          personalDetails: data.personalDetails,
+          academicDetails: data.academicDetails,
+          programmeSelection: data.programmeSelection,
+          documents: data.documents || [],
+          status: isDraft ? 'Draft' : 'Submitted',
+          submissionDate: now,
+          lastUpdatedDate: now,
+          auditTrail: [{ id: 'at_' + Date.now(), timestamp: now, action: isDraft ? 'Draft Saved' : 'Application Submitted', actor: currentUser.name, role: 'Student' }]
+        };
+
+        setApplications(prev => [newApp, ...prev]);
+        setNotifications(prev => [{
+          id: 'n_' + Date.now(),
+          userId: currentUser.id,
+          title: isDraft ? 'Draft Saved' : 'Application Submitted Successfully',
+          message: `Application ${appNum} has been recorded into the registration system.`,
+          timestamp: 'Just now',
+          read: false,
+          type: 'success'
+        }, ...prev]);
+
+        return newApp;
+      };
+
+      const approveApplication = (id, remarks) => {
+        const now = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+        setApplications(prev => prev.map(a => {
+          if (a.id !== id) return a;
+          return {
+            ...a,
+            status: 'Approved',
+            staffRemarks: remarks || 'All academic records verified. Seat confirmed.',
+            lastUpdatedDate: now,
+            auditTrail: [...a.auditTrail, { id: 'at_' + Date.now(), timestamp: now, action: 'Application Approved', actor: currentUser.name, role: currentUser.role === 'admin' ? 'Administrator' : 'Staff' }]
+          };
+        }));
+      };
+
+      const rejectApplication = (id, reason) => {
+        const now = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+        setApplications(prev => prev.map(a => {
+          if (a.id !== id) return a;
+          return {
+            ...a,
+            status: 'Rejected',
+            rejectionReason: reason,
+            staffRemarks: reason,
+            lastUpdatedDate: now,
+            auditTrail: [...a.auditTrail, { id: 'at_' + Date.now(), timestamp: now, action: 'Application Rejected', actor: currentUser.name, role: 'Staff', remarks: reason }]
+          };
+        }));
+      };
+
+      const requestCorrection = (id, remarks) => {
+        const now = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+        setApplications(prev => prev.map(a => {
+          if (a.id !== id) return a;
+          return {
+            ...a,
+            status: 'Correction Required',
+            staffRemarks: remarks,
+            lastUpdatedDate: now,
+            auditTrail: [...a.auditTrail, { id: 'at_' + Date.now(), timestamp: now, action: 'Correction Requested', actor: currentUser.name, role: 'Staff', remarks }]
+          };
+        }));
+      };
+
+      const resubmitApplication = (id, notes) => {
+        const now = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+        setApplications(prev => prev.map(a => {
+          if (a.id !== id) return a;
+          return {
+            ...a,
+            status: 'Resubmitted',
+            lastUpdatedDate: now,
+            auditTrail: [...a.auditTrail, { id: 'at_' + Date.now(), timestamp: now, action: 'Application Resubmitted', actor: currentUser.name, role: 'Student', remarks: notes || 'Updated certificates provided.' }]
+          };
+        }));
+      };
+
+      const verifyDocument = (appId, docId, status, remarks) => {
+        setApplications(prev => prev.map(app => {
+          if (app.id !== appId) return app;
+          return {
+            ...app,
+            documents: app.documents.map(d => d.id === docId ? { ...d, status, remarks } : d)
+          };
+        }));
+      };
+
+      const uploadDocument = (appId, doc) => {
+        setApplications(prev => prev.map(app => {
+          if (app.id !== appId) return app;
+          return { ...app, documents: [...app.documents, doc] };
+        }));
+      };
+
+      const deleteDocument = (appId, docId) => {
+        setApplications(prev => prev.map(app => {
+          if (app.id !== appId) return app;
+          return { ...app, documents: app.documents.filter(d => d.id !== docId) };
+        }));
+      };
+
+      const addDepartment = (dept) => setDepartments(p => [...p, { ...dept, id: 'dept_' + Date.now() }]);
+      const deleteDepartment = (id) => setDepartments(p => p.filter(d => d.id !== id));
+      const addProgramme = (prog) => setProgrammes(p => [...p, { ...prog, id: 'prog_' + Date.now() }]);
+      const deleteProgramme = (id) => setProgrammes(p => p.filter(d => d.id !== id));
+
+      const resetDemoData = () => {
+        localStorage.clear();
+        setCurrentUser(SEED_USERS.student);
+        setApplications(SEED_APPLICATIONS);
+        setDepartments(SEED_DEPARTMENTS);
+        setProgrammes(SEED_PROGRAMMES);
+        setCourses(SEED_COURSES);
+        setNotifications(SEED_NOTIFICATIONS);
+      };
+
+      return (
+        <AppContext.Provider value={{
+          currentUser,
+          applications,
+          departments,
+          programmes,
+          courses,
+          notifications,
+          settings,
+          switchRole,
+          login,
+          submitApplication,
+          approveApplication,
+          rejectApplication,
+          requestCorrection,
+          resubmitApplication,
+          verifyDocument,
+          uploadDocument,
+          deleteDocument,
+          addDepartment,
+          deleteDepartment,
+          addProgramme,
+          deleteProgramme,
+          setSettings,
+          resetDemoData
+        }}>
+          {children}
+        </AppContext.Provider>
+      );
+    };
+
+    const useApp = () => useContext(AppContext);
+
+    // --- STATUS BADGE COMPONENT ---
+    const StatusBadge = ({ status }) => {
+      const styles = {
+        'Draft': 'bg-slate-100 text-slate-700 border-slate-300',
+        'Submitted': 'bg-amber-50 text-amber-700 border-amber-300',
+        'Under Verification': 'bg-indigo-50 text-indigo-700 border-indigo-300',
+        'Correction Required': 'bg-orange-50 text-orange-700 border-orange-300 animate-pulse font-bold',
+        'Re-upload Required': 'bg-orange-50 text-orange-700 border-orange-300',
+        'Resubmitted': 'bg-sky-50 text-sky-700 border-sky-300',
+        'Approved': 'bg-emerald-50 text-emerald-700 border-emerald-300 font-bold',
+        'Verified': 'bg-emerald-50 text-emerald-700 border-emerald-300',
+        'Rejected': 'bg-rose-50 text-rose-700 border-rose-300 font-bold'
+      };
+      const dots = {
+        'Draft': 'bg-slate-400',
+        'Submitted': 'bg-amber-500',
+        'Under Verification': 'bg-indigo-500',
+        'Correction Required': 'bg-orange-500',
+        'Resubmitted': 'bg-sky-500',
+        'Approved': 'bg-emerald-500',
+        'Rejected': 'bg-rose-500'
+      };
+      return (
+        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${styles[status] || 'bg-slate-100 text-slate-700'}`}>
+          <span className={`h-1.5 w-1.5 rounded-full ${dots[status] || 'bg-slate-400'}`}></span>
+          {status}
+        </span>
+      );
+    };
+
+    // --- STATS CARD COMPONENT ---
+    const StatsCard = ({ title, value, subtitle, iconName, color = 'blue' }) => {
+      const colors = {
+        blue: 'bg-blue-50 text-blue-600 border-blue-100',
+        emerald: 'bg-emerald-50 text-emerald-600 border-emerald-100',
+        amber: 'bg-amber-50 text-amber-600 border-amber-100',
+        purple: 'bg-purple-50 text-purple-600 border-purple-100',
+        rose: 'bg-rose-50 text-rose-600 border-rose-100'
+      };
+      return (
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:shadow-md transition-all">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{title}</p>
+              <h3 className="text-2xl font-black text-slate-900 mt-1">{value}</h3>
+            </div>
+            <div className={`p-3 rounded-xl border ${colors[color]}`}>
+              <Icon name={iconName} className="w-5 h-5" />
+            </div>
+          </div>
+          {subtitle && (
+            <p className="mt-3 text-xs text-slate-500 pt-2 border-t border-slate-100">{subtitle}</p>
+          )}
+        </div>
+      );
+    };
+
+    // --- MODAL COMPONENT ---
+    const Modal = ({ isOpen, onClose, title, subtitle, children, maxWidth = "max-w-2xl" }) => {
+      if (!isOpen) return null;
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
+          <div className="fixed inset-0" onClick={onClose}></div>
+          <div className={`relative w-full ${maxWidth} bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden z-10 max-h-[90vh] flex flex-col`}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">{title}</h3>
+                {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
+              </div>
+              <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200">
+                <Icon name="x" className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 overflow-y-auto">{children}</div>
+          </div>
+        </div>
+      );
+    };
+
+    // --- NAVBAR ---
+    const Navbar = ({ activeView, setActiveView, onToggleSidebar }) => {
+      const { currentUser, switchRole, notifications, resetDemoData } = useApp();
+      const [showNotifs, setShowNotifs] = useState(false);
+      const [showProfile, setShowProfile] = useState(false);
+
+      const unreadCount = notifications.filter(n => !n.read).length;
+
+      const roles = [
+        { key: 'student', label: 'Student', color: 'bg-blue-600' },
+        { key: 'staff', label: 'Staff', color: 'bg-emerald-600' },
+        { key: 'coordinator', label: 'Coordinator', color: 'bg-purple-600' },
+        { key: 'hod', label: 'HOD', color: 'bg-amber-600' },
+        { key: 'admin', label: 'Admin', color: 'bg-rose-600' }
+      ];
+
+      const handleRoleClick = (roleKey) => {
+        switchRole(roleKey);
+        if (roleKey === 'student') setActiveView('student-dashboard');
+        else if (roleKey === 'staff') setActiveView('staff-dashboard');
+        else if (roleKey === 'coordinator') setActiveView('coordinator-dashboard');
+        else if (roleKey === 'hod') setActiveView('hod-dashboard');
+        else if (roleKey === 'admin') setActiveView('admin-dashboard');
+      };
+
+      return (
+        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
+          {/* Top Demo Bar */}
+          <div className="bg-slate-900 text-slate-200 text-xs py-1.5 px-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              <span className="font-bold text-emerald-400">DEMO MODE</span>
+              <span className="text-slate-400 hidden sm:inline">| LocalStorage State Reactive</span>
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto">
+              <span className="text-slate-400 text-[11px] font-semibold mr-1 hidden md:inline">Quick Role Switch:</span>
+              {roles.map(r => (
+                <button
+                  key={r.key}
+                  onClick={() => handleRoleClick(r.key)}
+                  className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all ${
+                    currentUser.role === r.key
+                      ? `${r.color} text-white shadow-xs scale-105`
+                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  {r.label}
+                </button>
+              ))}
+              <button
+                onClick={() => {
+                  if (confirm('Reset demo state to default 16 Indian student records?')) resetDemoData();
+                }}
+                className="ml-2 text-[11px] text-slate-400 hover:text-amber-400 flex items-center gap-1"
+                title="Reset local storage"
+              >
+                <Icon name="rotate" className="w-3 h-3" />
+                <span className="hidden lg:inline">Reset</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Main Bar */}
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between h-16">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={onToggleSidebar}
+                  className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 lg:hidden"
+                >
+                  <Icon name="menu" className="w-5 h-5" />
+                </button>
+                <button onClick={() => setActiveView('landing')} className="flex items-center gap-2.5 text-left group">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-slate-900 to-blue-900 flex items-center justify-center text-white shadow-md">
+                    <Icon name="cap" className="w-6 h-6 text-blue-300" />
+                  </div>
+                  <div>
+                    <h1 className="font-extrabold text-slate-900 text-base leading-tight">
+                      APEX INSTITUTE <span className="text-blue-600">OF TECH</span>
+                    </h1>
+                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                      Registration Portal 2026-27
+                    </p>
+                  </div>
+                </button>
+              </div>
+
+              {/* Navigation Shortcuts */}
+              <div className="hidden lg:flex items-center gap-1 text-xs font-semibold text-slate-600">
+                <button onClick={() => setActiveView('landing')} className="px-3 py-1.5 hover:text-blue-600 hover:bg-slate-50 rounded-lg">Home</button>
+                <button onClick={() => setActiveView('tracking')} className="px-3 py-1.5 hover:text-blue-600 hover:bg-slate-50 rounded-lg">Track Application</button>
+                <button onClick={() => setActiveView('reports')} className="px-3 py-1.5 hover:text-blue-600 hover:bg-slate-50 rounded-lg">Reports & Analytics</button>
+              </div>
+
+              {/* Right Profile & Notifs */}
+              <div className="flex items-center gap-3">
+                {/* Bell */}
+                <div className="relative">
+                  <button
+                    onClick={() => { setShowNotifs(!showNotifs); setShowProfile(false); }}
+                    className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 relative"
+                  >
+                    <Icon name="bell" className="w-5 h-5" />
+                    {unreadCount > 0 && (
+                      <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-rose-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                        {unreadCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {showNotifs && (
+                    <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50">
+                      <div className="px-4 py-2 border-b border-slate-100 flex justify-between items-center text-xs font-bold">
+                        <span>Notifications</span>
+                        <span className="text-[10px] text-blue-600 font-semibold">{notifications.length} alerts</span>
+                      </div>
+                      <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                        {notifications.map(n => (
+                          <div key={n.id} className="p-3 text-left hover:bg-slate-50 text-xs space-y-0.5">
+                            <p className="font-bold text-slate-900">{n.title}</p>
+                            <p className="text-[11px] text-slate-600">{n.message}</p>
+                            <span className="text-[10px] text-slate-400">{n.timestamp}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Profile Pill */}
+                <div className="relative">
+                  <button
+                    onClick={() => { setShowProfile(!showProfile); setShowNotifs(false); }}
+                    className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-slate-100"
+                  >
+                    <img src={currentUser.avatar} alt="Profile" className="w-8 h-8 rounded-full object-cover border border-slate-300" />
+                    <div className="text-left hidden md:block">
+                      <p className="text-xs font-bold text-slate-900 leading-tight">{currentUser.name}</p>
+                      <p className="text-[10px] font-bold text-blue-600 uppercase">{currentUser.role}</p>
+                    </div>
+                  </button>
+
+                  {showProfile && (
+                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 text-xs">
+                      <div className="px-4 py-2 border-b border-slate-100">
+                        <p className="font-bold text-slate-900">{currentUser.name}</p>
+                        <p className="text-[11px] text-slate-500 truncate">{currentUser.email}</p>
+                        <span className="inline-block mt-1 px-2 py-0.5 bg-blue-50 text-blue-700 font-bold rounded text-[10px] uppercase">{currentUser.role} Role</span>
+                      </div>
+                      <div className="py-1">
+                        <button
+                          onClick={() => { setShowProfile(false); setActiveView('student-profile'); }}
+                          className="w-full text-left px-4 py-2 hover:bg-slate-50 flex items-center gap-2 text-slate-700"
+                        >
+                          <Icon name="user" className="w-4 h-4 text-slate-400" /> My Profile Details
+                        </button>
+                        <button
+                          onClick={() => { setShowProfile(false); setActiveView('login-student'); }}
+                          className="w-full text-left px-4 py-2 hover:bg-rose-50 flex items-center gap-2 text-rose-600 font-semibold"
+                        >
+                          <Icon name="logout" className="w-4 h-4 text-rose-500" /> Sign Out
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+      );
+    };
+
+    // --- SIDEBAR (Role-Specific as defined in Requirement 8) ---
+    const Sidebar = ({ activeView, setActiveView, isOpen, onClose }) => {
+      const { currentUser, applications } = useApp();
+
+      const pendingCount = applications.filter(a => a.status === 'Submitted' || a.status === 'Resubmitted' || a.status === 'Under Verification').length;
+      const approvedCount = applications.filter(a => a.status === 'Approved').length;
+      const rejectedCount = applications.filter(a => a.status === 'Rejected').length;
+      const myAppsCount = applications.filter(a => a.studentId === currentUser.id).length;
+
+      const getMenus = () => {
+        switch (currentUser.role) {
+          case 'student':
+            return [
+              { id: 'student-dashboard', label: 'Dashboard', icon: 'chart' },
+              { id: 'student-profile', label: 'My Profile', icon: 'user' },
+              { id: 'new-registration', label: 'New Registration', icon: 'plus' },
+              { id: 'my-applications', label: 'My Applications', icon: 'file', badge: myAppsCount },
+              { id: 'tracking', label: 'Track Status', icon: 'search' },
+              { id: 'documents', label: 'Documents', icon: 'upload' },
+              { id: 'confirmation-slip', label: 'Confirmation Slip', icon: 'download' },
+              { id: 'admin-settings', label: 'Settings', icon: 'settings' }
+            ];
+          case 'staff':
+            return [
+              { id: 'staff-dashboard', label: 'Dashboard', icon: 'chart' },
+              { id: 'staff-all-apps', label: 'All Applications', icon: 'file', badge: applications.length },
+              { id: 'staff-pending-apps', label: 'Pending Review', icon: 'clock', badge: pendingCount, color: 'bg-amber-500' },
+              { id: 'documents', label: 'Document Verification', icon: 'shield' },
+              { id: 'staff-approved-apps', label: 'Approved Applications', icon: 'check', badge: approvedCount, color: 'bg-emerald-500' },
+              { id: 'staff-rejected-apps', label: 'Rejected Applications', icon: 'x', badge: rejectedCount, color: 'bg-rose-500' },
+              { id: 'reports', label: 'Reports', icon: 'chart' }
+            ];
+          case 'coordinator':
+            return [
+              { id: 'coordinator-dashboard', label: 'Dashboard', icon: 'chart' },
+              { id: 'coordinator-dept-apps', label: 'Department Applications', icon: 'building' },
+              { id: 'coordinator-programme-overview', label: 'Programme Overview', icon: 'cap' },
+              { id: 'coordinator-progress', label: 'Registration Progress', icon: 'check' },
+              { id: 'reports', label: 'Reports', icon: 'chart' }
+            ];
+          case 'hod':
+            return [
+              { id: 'hod-dashboard', label: 'Dashboard', icon: 'chart' },
+              { id: 'hod-dept-overview', label: 'Department Overview', icon: 'building' },
+              { id: 'hod-student-stats', label: 'Student Statistics', icon: 'user' },
+              { id: 'reports', label: 'Reports & Analytics', icon: 'chart' }
+            ];
+          case 'admin':
+            return [
+              { id: 'admin-dashboard', label: 'Dashboard', icon: 'chart' },
+              { id: 'admin-users', label: 'User Management', icon: 'user' },
+              { id: 'admin-departments', label: 'Departments', icon: 'building' },
+              { id: 'admin-programmes', label: 'Programmes', icon: 'book' },
+              { id: 'admin-courses', label: 'Courses', icon: 'file' },
+              { id: 'admin-academic-years', label: 'Academic Years', icon: 'calendar' },
+              { id: 'reports', label: 'Reports & Audits', icon: 'chart' },
+              { id: 'admin-settings', label: 'Settings', icon: 'settings' }
+            ];
+          default:
+            return [];
+        }
+      };
+
+      const menus = getMenus();
+
+      return (
+        <>
+          {isOpen && <div className="fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-xs lg:hidden" onClick={onClose} />}
+          <aside className={`fixed top-24 bottom-0 left-0 z-30 w-64 bg-slate-900 text-slate-300 flex flex-col justify-between transition-transform duration-300 ease-in-out border-r border-slate-800 lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+            <div className="py-4 px-3 overflow-y-auto flex-1">
+              <div className="px-3 pb-3 mb-2 border-b border-slate-800">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{currentUser.role} PORTAL</span>
+                <p className="text-xs font-bold text-slate-200 truncate mt-0.5">{currentUser.name}</p>
+              </div>
+              <nav className="space-y-1">
+                {menus.map(item => {
+                  const isActive = activeView === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => { setActiveView(item.id); onClose(); }}
+                      className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${
+                        isActive ? 'bg-blue-600 text-white shadow-xs font-bold' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <Icon name={item.icon} className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                        <span>{item.label}</span>
+                      </div>
+                      {item.badge !== undefined && (
+                        <span className={`px-1.5 py-0.5 text-[10px] font-bold rounded-full ${item.color ? `${item.color} text-white` : 'bg-slate-800 text-slate-300'}`}>
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+            <div className="p-3 border-t border-slate-800">
+              <button
+                onClick={() => { setActiveView('login-student'); onClose(); }}
+                className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-950/40 rounded-xl transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <Icon name="logout" className="w-4 h-4" />
+                  <span>Log Out Portal</span>
+                </div>
+              </button>
+            </div>
+          </aside>
+        </>
+      );
+    };
+
+    // --- LANDING PAGE ---
+    const LandingPage = ({ setActiveView }) => {
+      const { switchRole } = useApp();
+      const [quickSearch, setQuickSearch] = useState('');
+      const [contactSubmitted, setContactSubmitted] = useState(false);
+
+      const handleFastRole = (role) => {
+        switchRole(role);
+        if (role === 'student') setActiveView('student-dashboard');
+        else if (role === 'staff') setActiveView('staff-dashboard');
+        else if (role === 'coordinator') setActiveView('coordinator-dashboard');
+        else if (role === 'hod') setActiveView('hod-dashboard');
+        else if (role === 'admin') setActiveView('admin-dashboard');
+      };
+
+      return (
+        <div className="space-y-16 pb-16">
+          {/* Hero */}
+          <section className="relative bg-gradient-to-b from-slate-900 via-slate-900 to-blue-950 text-white pt-16 pb-20 px-4 text-center">
+            <div className="max-w-5xl mx-auto space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-semibold border border-blue-400/30">
+                <span>Admissions Open for Academic Year 2026-2027</span>
+              </div>
+              <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-tight">
+                Smart Student Registration <br />
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-sky-300 to-indigo-300">
+                  Starts Here.
+                </span>
+              </h1>
+              <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                A seamless, paperless higher-education registration and course admission system for students and faculty. Complete verification, track progress in real-time, and confirm seats instantly.
+              </p>
+
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button
+                  onClick={() => setActiveView('register-student')}
+                  className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg shadow-blue-600/30 transition-all flex items-center gap-2"
+                >
+                  Get Started (Register) <Icon name="arrowRight" className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setActiveView('tracking')}
+                  className="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700 transition-all flex items-center gap-2"
+                >
+                  <Icon name="search" className="w-4 h-4 text-blue-400" /> Track Application
+                </button>
+                <button
+                  onClick={() => setActiveView('login-staff')}
+                  className="px-5 py-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 font-bold text-xs border border-emerald-500/30 transition-all flex items-center gap-2"
+                >
+                  <Icon name="shield" className="w-4 h-4 text-emerald-400" /> Staff Portal
+                </button>
+              </div>
+
+              {/* Quick Search */}
+              <div className="pt-6 max-w-md mx-auto">
+                <form
+                  onSubmit={(e) => { e.preventDefault(); setActiveView('tracking'); }}
+                  className="flex items-center bg-white/10 p-1.5 rounded-2xl border border-white/20 backdrop-blur-md"
+                >
+                  <input
+                    type="text"
+                    placeholder="Enter Application No (e.g. APP-2026-CSE-1001)"
+                    value={quickSearch}
+                    onChange={e => setQuickSearch(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-transparent text-white placeholder-slate-400 focus:outline-hidden font-mono"
+                  />
+                  <button type="submit" className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shrink-0">
+                    Track
+                  </button>
+                </form>
+              </div>
+
+              {/* 1-Click Role Launchers */}
+              <div className="pt-8 max-w-4xl mx-auto">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-3">1-Click Live Role Launcher:</p>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-left">
+                  <button onClick={() => handleFastRole('student')} className="p-3 bg-white/5 hover:bg-blue-600/20 border border-white/10 rounded-xl transition-all">
+                    <span className="text-[10px] text-blue-400 font-bold block">STUDENT</span>
+                    <span className="text-xs font-bold text-white block truncate">Aarav Sharma</span>
+                    <span className="text-[10px] text-slate-400">Applicant Portal</span>
+                  </button>
+                  <button onClick={() => handleFastRole('staff')} className="p-3 bg-white/5 hover:bg-emerald-600/20 border border-white/10 rounded-xl transition-all">
+                    <span className="text-[10px] text-emerald-400 font-bold block">STAFF</span>
+                    <span className="text-xs font-bold text-white block truncate">Dr. Meenakshi</span>
+                    <span className="text-[10px] text-slate-400">Reviewer Portal</span>
+                  </button>
+                  <button onClick={() => handleFastRole('coordinator')} className="p-3 bg-white/5 hover:bg-purple-600/20 border border-white/10 rounded-xl transition-all">
+                    <span className="text-[10px] text-purple-400 font-bold block">COORDINATOR</span>
+                    <span className="text-xs font-bold text-white block truncate">Prof. Kulkarni</span>
+                    <span className="text-[10px] text-slate-400">CSE Dept Intake</span>
+                  </button>
+                  <button onClick={() => handleFastRole('hod')} className="p-3 bg-white/5 hover:bg-amber-600/20 border border-white/10 rounded-xl transition-all">
+                    <span className="text-[10px] text-amber-400 font-bold block">HOD</span>
+                    <span className="text-xs font-bold text-white block truncate">Dr. Radhakrishnan</span>
+                    <span className="text-[10px] text-slate-400">Department Head</span>
+                  </button>
+                  <button onClick={() => handleFastRole('admin')} className="p-3 bg-white/5 hover:bg-rose-600/20 border border-white/10 rounded-xl transition-all">
+                    <span className="text-[10px] text-rose-400 font-bold block">ADMIN</span>
+                    <span className="text-xs font-bold text-white block truncate">Er. Vikramaditya</span>
+                    <span className="text-[10px] text-slate-400">Super Administrator</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Statistics Strip */}
+          <section className="max-w-6xl mx-auto px-4 -mt-10">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-white p-6 rounded-2xl shadow-xl border border-slate-200 text-center">
+              <div>
+                <p className="text-3xl font-black text-blue-600">15,000+</p>
+                <p className="text-xs text-slate-500 font-medium mt-1">Processed Registrations</p>
+              </div>
+              <div>
+                <p className="text-3xl font-black text-indigo-600">99.4%</p>
+                <p className="text-xs text-slate-500 font-medium mt-1">Paperless Digitization</p>
+              </div>
+              <div>
+                <p className="text-3xl font-black text-emerald-600">24-48 Hrs</p>
+                <p className="text-xs text-slate-500 font-medium mt-1">Verification Turnaround</p>
+              </div>
+              <div>
+                <p className="text-3xl font-black text-purple-600">45+</p>
+                <p className="text-xs text-slate-500 font-medium mt-1">Accredited Programmes</p>
+              </div>
+            </div>
+          </section>
+
+          {/* Key Features */}
+          <section className="max-w-6xl mx-auto px-4 space-y-8">
+            <div className="text-center space-y-1">
+              <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">Features</span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Modern Admission Architecture</h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                { title: 'Online Student Registration', desc: 'Step-by-step digital application wizard with instant draft saving.', icon: 'file', color: 'text-blue-600 bg-blue-50' },
+                { title: 'Digital Document Submission', desc: 'High-resolution certificate uploading with validation checks.', icon: 'upload', color: 'text-indigo-600 bg-indigo-50' },
+                { title: 'Course Selection Engine', desc: 'Cascading departments, programmes, courses, and specializations.', icon: 'book', color: 'text-emerald-600 bg-emerald-50' },
+                { title: 'Live Application Tracking', desc: 'Visual 5-stage timeline with immediate status alerts and feedback.', icon: 'search', color: 'text-purple-600 bg-purple-50' },
+                { title: 'Multi-Tier Staff Verification', desc: 'Comprehensive review portals for Registration Staff, Coordinators, and HODs.', icon: 'shield', color: 'text-amber-600 bg-amber-50' },
+                { title: 'Instant Status Updates', desc: 'Immediate notification feeds for approvals, corrections, and merit seats.', icon: 'bell', color: 'text-rose-600 bg-rose-50' }
+              ].map((f, i) => (
+                <div key={i} className="p-6 bg-white rounded-2xl border border-slate-200 hover:shadow-md transition-all space-y-2">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${f.color}`}>
+                    <Icon name={f.icon} className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-900">{f.title}</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">{f.desc}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 4 Steps How It Works */}
+          <section className="max-w-6xl mx-auto px-4 space-y-8">
+            <div className="text-center space-y-1">
+              <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">Workflow</span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">How Admission Works</h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[
+                { n: '1', title: 'Create an Account', desc: 'Register with your verified email and phone to obtain your Student ID.' },
+                { n: '2', title: 'Complete Registration', desc: 'Fill personal demographics and qualifying previous marksheet scores.' },
+                { n: '3', title: 'Submit Documents', desc: 'Attach required marksheets, photo, and government identity cards.' },
+                { n: '4', title: 'Track & Confirm', desc: 'Track staff review and download your official confirmed Admission Slip.' }
+              ].map(st => (
+                <div key={st.n} className="p-6 bg-white rounded-2xl border border-slate-200 shadow-xs relative space-y-2">
+                  <span className="text-3xl font-black text-blue-100 absolute top-3 right-4">{st.n}</span>
+                  <div className="w-7 h-7 rounded-lg bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
+                    {st.n}
+                  </div>
+                  <h3 className="text-xs font-bold text-slate-900">{st.title}</h3>
+                  <p className="text-xs text-slate-600 leading-snug">{st.desc}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Contact & Support Query Form */}
+          <section className="max-w-4xl mx-auto px-4">
+            <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+              <h3 className="text-lg font-bold text-slate-900">Admission Inquiry & Support Cell</h3>
+              <p className="text-xs text-slate-600">Have questions regarding eligibility, documents, or seats? Reach out directly.</p>
+              {contactSubmitted ? (
+                <div className="p-4 bg-emerald-50 text-emerald-800 rounded-xl text-xs font-bold">
+                  ✓ Inquiry submitted! Admissions coordinator will respond within 24 hours.
+                </div>
+              ) : (
+                <form onSubmit={e => { e.preventDefault(); setContactSubmitted(true); }} className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <input type="text" required placeholder="Full Name" className="px-3 py-2 border border-slate-300 rounded-xl" />
+                  <input type="email" required placeholder="Email Address" className="px-3 py-2 border border-slate-300 rounded-xl" />
+                  <textarea rows="3" required placeholder="Your admission query..." className="sm:col-span-2 px-3 py-2 border border-slate-300 rounded-xl"></textarea>
+                  <button type="submit" className="sm:col-span-2 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-xs">
+                    Send Admission Query
+                  </button>
+                </form>
+              )}
+            </div>
+          </section>
+        </div>
+      );
+    };
+
+    // --- STUDENT LOGIN PAGE ---
+    const StudentLoginPage = ({ setActiveView }) => {
+      const { login } = useApp();
+      const [email, setEmail] = useState('aarav.sharma@example.edu.in');
+      const [password, setPassword] = useState('Student@2026');
+
+      const handleLogin = (e) => {
+        e.preventDefault();
+        login(email, 'student');
+        setActiveView('student-dashboard');
+      };
+
+      return (
+        <div className="min-h-[75vh] flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+            <div className="text-center space-y-1">
+              <div className="w-12 h-12 bg-blue-600 text-white rounded-2xl mx-auto flex items-center justify-center">
+                <Icon name="cap" className="w-6 h-6" />
+              </div>
+              <h2 className="text-xl font-bold text-slate-900">Student Portal Login</h2>
+              <p className="text-xs text-slate-500">Access your application, uploads, and merit status</p>
+            </div>
+
+            <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs space-y-1">
+              <span className="font-bold text-blue-900 block">Predefined Demo Credentials:</span>
+              <p className="text-[11px] text-blue-800">Email: <code>aarav.sharma@example.edu.in</code> | Pass: <code>Student@2026</code></p>
+            </div>
+
+            <form onSubmit={handleLogin} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Student Email Address</label>
+                <input type="email" required value={email} onChange={e => setEmail(e.target.value)} className="w-full px-3 py-2.5 border border-slate-300 rounded-xl" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Password</label>
+                <input type="password" required value={password} onChange={e => setPassword(e.target.value)} className="w-full px-3 py-2.5 border border-slate-300 rounded-xl" />
+              </div>
+              <button type="submit" className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-xs transition-colors">
+                Sign In to Student Portal
+              </button>
+            </form>
+
+            <div className="text-center text-xs text-slate-500 pt-2 border-t border-slate-100">
+              New applicant? <button onClick={() => setActiveView('register-student')} className="text-blue-600 font-bold hover:underline">Register account</button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // --- STAFF LOGIN PAGE ---
+    const StaffLoginPage = ({ setActiveView }) => {
+      const { switchRole } = useApp();
+      const [role, setRole] = useState('staff');
+      const [email, setEmail] = useState('meenakshi.s@apextech.edu.in');
+
+      const handleLogin = (e) => {
+        e.preventDefault();
+        switchRole(role);
+        if (role === 'staff') setActiveView('staff-dashboard');
+        else if (role === 'coordinator') setActiveView('coordinator-dashboard');
+        else if (role === 'hod') setActiveView('hod-dashboard');
+        else if (role === 'admin') setActiveView('admin-dashboard');
+      };
+
+      const handleTab = (r) => {
+        setRole(r);
+        if (r === 'staff') setEmail('meenakshi.s@apextech.edu.in');
+        else if (r === 'coordinator') setEmail('coordinator.cse@apextech.edu.in');
+        else if (r === 'hod') setEmail('hod.cse@apextech.edu.in');
+        else if (r === 'admin') setEmail('admin@apextech.edu.in');
+      };
+
+      return (
+        <div className="min-h-[75vh] flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+            <div className="text-center space-y-1">
+              <div className="w-12 h-12 bg-slate-900 text-emerald-400 rounded-2xl mx-auto flex items-center justify-center">
+                <Icon name="shield" className="w-6 h-6" />
+              </div>
+              <h2 className="text-xl font-bold text-slate-900">Faculty & Staff Login</h2>
+              <p className="text-xs text-slate-500">Authorized administrative verification access</p>
+            </div>
+
+            {/* Role Pills */}
+            <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-xl text-xs font-semibold text-center">
+              {['staff', 'coordinator', 'hod', 'admin'].map(r => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => handleTab(r)}
+                  className={`py-1.5 rounded-lg capitalize ${role === r ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-500'}`}
+                >
+                  {r === 'staff' ? 'Staff' : r === 'coordinator' ? 'Coord' : r.toUpperCase()}
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={handleLogin} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Staff ID or Email</label>
+                <input type="text" required value={email} onChange={e => setEmail(e.target.value)} className="w-full px-3 py-2.5 border border-slate-300 rounded-xl font-mono" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Password</label>
+                <input type="password" required defaultValue="Demo@2026" className="w-full px-3 py-2.5 border border-slate-300 rounded-xl" />
+              </div>
+              <button type="submit" className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2">
+                <Icon name="shield" className="w-4 h-4 text-emerald-400" />
+                Access {role.toUpperCase()} Workspace
+              </button>
+            </form>
+          </div>
+        </div>
+      );
+    };
+
+    // --- STUDENT REGISTRATION ACCOUNT PAGE ---
+    const StudentRegisterPage = ({ setActiveView }) => {
+      const { login } = useApp();
+      const [name, setName] = useState('');
+      const [email, setEmail] = useState('');
+      const [phone, setPhone] = useState('');
+
+      const handleRegister = (e) => {
+        e.preventDefault();
+        login(email, 'student');
+        setActiveView('new-registration');
+      };
+
+      return (
+        <div className="min-h-[75vh] flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+            <h2 className="text-xl font-bold text-slate-900 text-center">Create Applicant Account</h2>
+            <p className="text-xs text-slate-500 text-center">Session 2026-2027 Admission Portal</p>
+
+            <form onSubmit={handleRegister} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Full Name (as per 10th Certificate) *</label>
+                <input type="text" required value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Aarav Sharma" className="w-full px-3 py-2 border border-slate-300 rounded-xl" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Email Address *</label>
+                <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" className="w-full px-3 py-2 border border-slate-300 rounded-xl" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Mobile Number *</label>
+                <input type="tel" required value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" className="w-full px-3 py-2 border border-slate-300 rounded-xl" />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Password *</label>
+                <input type="password" required defaultValue="Student@2026" className="w-full px-3 py-2 border border-slate-300 rounded-xl" />
+              </div>
+              <button type="submit" className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-xs transition-colors">
+                Register & Start Application
+              </button>
+            </form>
+          </div>
+        </div>
+      );
+    };
+
+    // --- STUDENT DASHBOARD ---
+    const StudentDashboard = ({ setActiveView }) => {
+      const { currentUser, applications } = useApp();
+      const myApps = applications.filter(a => a.studentId === currentUser.id);
+      const primaryApp = myApps[0] || applications[0];
+
+      const approvedCount = myApps.filter(a => a.status === 'Approved').length;
+      const pendingCount = myApps.filter(a => a.status === 'Submitted' || a.status === 'Resubmitted' || a.status === 'Under Verification').length;
+      const correctionCount = myApps.filter(a => a.status === 'Correction Required').length;
+
+      return (
+        <div className="space-y-6">
+          {/* Welcome Banner */}
+          <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-1">
+              <span className="px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-semibold">Session 2026-2027</span>
+              <h1 className="text-2xl sm:text-3xl font-black">Welcome back, {currentUser.name}!</h1>
+              <p className="text-xs text-slate-300 max-w-lg">Track your admission status, manage uploaded certificates, or apply for courses.</p>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => setActiveView('new-registration')} className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow-md flex items-center gap-1.5">
+                <Icon name="plus" className="w-4 h-4" /> New Registration
+              </button>
+              <button onClick={() => setActiveView('student-profile')} className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-xl border border-white/20">
+                Edit Profile
+              </button>
+            </div>
+          </div>
+
+          {/* Primary Application Summary Card */}
+          {primaryApp && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded">{primaryApp.applicationNumber}</span>
+                    <StatusBadge status={primaryApp.status} />
+                  </div>
+                  <h2 className="text-base font-bold text-slate-900 mt-1">{primaryApp.programmeSelection?.programmeName}</h2>
+                  <p className="text-xs text-slate-500">{primaryApp.programmeSelection?.courseName} • {primaryApp.programmeSelection?.departmentName}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button onClick={() => setActiveView('tracking')} className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl flex items-center gap-1">
+                    <Icon name="search" className="w-3.5 h-3.5 text-blue-400" /> Track Status
+                  </button>
+                  {primaryApp.status === 'Approved' && (
+                    <button onClick={() => setActiveView('confirmation-slip')} className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center gap-1">
+                      <Icon name="download" className="w-3.5 h-3.5" /> Admission Slip
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {primaryApp.status === 'Correction Required' && (
+                <div className="p-4 bg-orange-50 border border-orange-200 rounded-xl text-xs space-y-1 text-orange-950">
+                  <p className="font-bold flex items-center gap-1.5"><Icon name="alert" className="w-4 h-4 text-orange-600" /> Staff Action Requested:</p>
+                  <p className="text-orange-900">{primaryApp.staffRemarks}</p>
+                  <button onClick={() => setActiveView('tracking')} className="text-orange-900 font-bold underline mt-1 block">
+                    Click here to Edit and Resubmit Application →
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Stats Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatsCard title="Total Applications" value={myApps.length} subtitle="Registered courses" iconName="file" color="blue" />
+            <StatsCard title="Under Review" value={pendingCount} subtitle="Staff checking documents" iconName="clock" color="amber" />
+            <StatsCard title="Approved" value={approvedCount} subtitle="Admission confirmed" iconName="check" color="emerald" />
+            <StatsCard title="Corrections" value={correctionCount} subtitle="Needs candidate action" iconName="alert" color="purple" />
+          </div>
+
+          {/* 5 Quick Action Cards as per Requirement 5.C */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Quick Actions</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <button onClick={() => setActiveView('student-profile')} className="p-4 bg-white rounded-2xl border border-slate-200 hover:border-blue-400 text-left transition-all">
+                <Icon name="user" className="w-6 h-6 text-blue-600 mb-2" />
+                <h4 className="text-xs font-bold text-slate-900">1. Complete Profile</h4>
+                <p className="text-[10px] text-slate-400 mt-0.5">Demographics & guardian info</p>
+              </button>
+              <button onClick={() => setActiveView('new-registration')} className="p-4 bg-white rounded-2xl border border-slate-200 hover:border-emerald-400 text-left transition-all">
+                <Icon name="plus" className="w-6 h-6 text-emerald-600 mb-2" />
+                <h4 className="text-xs font-bold text-slate-900">2. New Registration</h4>
+                <p className="text-[10px] text-slate-400 mt-0.5">Apply for degree course</p>
+              </button>
+              <button onClick={() => setActiveView('documents')} className="p-4 bg-white rounded-2xl border border-slate-200 hover:border-purple-400 text-left transition-all">
+                <Icon name="upload" className="w-6 h-6 text-purple-600 mb-2" />
+                <h4 className="text-xs font-bold text-slate-900">3. Upload Documents</h4>
+                <p className="text-[10px] text-slate-400 mt-0.5">Certificates & marksheets</p>
+              </button>
+              <button onClick={() => setActiveView('tracking')} className="p-4 bg-white rounded-2xl border border-slate-200 hover:border-amber-400 text-left transition-all">
+                <Icon name="search" className="w-6 h-6 text-amber-600 mb-2" />
+                <h4 className="text-xs font-bold text-slate-900">4. Track Application</h4>
+                <p className="text-[10px] text-slate-400 mt-0.5">5-stage visual progression</p>
+              </button>
+              <button onClick={() => setActiveView('confirmation-slip')} className="p-4 bg-white rounded-2xl border border-slate-200 hover:border-indigo-400 text-left transition-all">
+                <Icon name="download" className="w-6 h-6 text-indigo-600 mb-2" />
+                <h4 className="text-xs font-bold text-slate-900">5. Download Confirmation</h4>
+                <p className="text-[10px] text-slate-400 mt-0.5">Print provisional letter</p>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // --- STUDENT PROFILE PAGE ---
+    const StudentProfile = ({ setActiveView }) => {
+      const { currentUser, applications } = useApp();
+      const app = applications.find(a => a.studentId === currentUser.id) || applications[0];
+      const [isEditing, setIsEditing] = useState(false);
+      const [saved, setSaved] = useState(false);
+
+      const [p, setP] = useState(app.personalDetails);
+      const [a, setA] = useState(app.academicDetails);
+
+      const handleSave = (e) => {
+        e.preventDefault();
+        setIsEditing(false);
+        setSaved(true);
+        setTimeout(() => setSaved(false), 3000);
+      };
+
+      return (
+        <div className="max-w-4xl mx-auto space-y-6 pb-12">
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">Student Profile Information</h1>
+              <p className="text-xs text-slate-500">Official student demographics and previous academic qualifications</p>
+            </div>
+            <button
+              onClick={() => setIsEditing(!isEditing)}
+              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl"
+            >
+              {isEditing ? 'Cancel Editing' : 'Edit Profile'}
+            </button>
+          </div>
+
+          {saved && <div className="p-3 bg-emerald-50 text-emerald-800 text-xs font-bold rounded-xl">✓ Profile changes saved to local session.</div>}
+
+          <form onSubmit={handleSave} className="space-y-6">
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3">
+              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">1. Personal Information</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div><label className="block text-slate-500 mb-1">Full Legal Name</label><input disabled={!isEditing} value={p.fullName} onChange={e => setP({...p, fullName: e.target.value})} className="w-full px-3 py-2 border rounded-xl disabled:bg-slate-50" /></div>
+                <div><label className="block text-slate-500 mb-1">Date of Birth</label><input disabled={!isEditing} type="date" value={p.dob} onChange={e => setP({...p, dob: e.target.value})} className="w-full px-3 py-2 border rounded-xl disabled:bg-slate-50" /></div>
+                <div><label className="block text-slate-500 mb-1">Gender</label><input disabled={!isEditing} value={p.gender} onChange={e => setP({...p, gender: e.target.value})} className="w-full px-3 py-2 border rounded-xl disabled:bg-slate-50" /></div>
+                <div><label className="block text-slate-500 mb-1">Email</label><input disabled={!isEditing} value={p.email} onChange={e => setP({...p, email: e.target.value})} className="w-full px-3 py-2 border rounded-xl disabled:bg-slate-50" /></div>
+                <div><label className="block text-slate-500 mb-1">Mobile Number</label><input disabled={!isEditing} value={p.mobile} onChange={e => setP({...p, mobile: e.target.value})} className="w-full px-3 py-2 border rounded-xl disabled:bg-slate-50" /></div>
+                <div><label className="block text-slate-500 mb-1">Category / Quota</label><input disabled={!isEditing} value={p.category} onChange={e => setP({...p, category: e.target.value})} className="w-full px-3 py-2 border rounded-xl disabled:bg-slate-50" /></div>
+                <div><label className="block text-slate-500 mb-1">Guardian Name</label><input disabled={!isEditing} value={p.parentName} onChange={e => setP({...p, parentName: e.target.value})} className="w-full px-3 py-2 border rounded-xl disabled:bg-slate-50" /></div>
+                <div><label className="block text-slate-500 mb-1">Guardian Phone</label><input disabled={!isEditing} value={p.parentContact} onChange={e => setP({...p, parentContact: e.target.value})} className="w-full px-3 py-2 border rounded-xl disabled:bg-slate-50" /></div>
+                <div><label className="block text-slate-500 mb-1">City & State</label><input disabled={!isEditing} value={`${p.city}, ${p.state}`} className="w-full px-3 py-2 border rounded-xl disabled:bg-slate-50" /></div>
+              </div>
+            </div>
+
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3">
+              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">2. Academic Information</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div><label className="block text-slate-500 mb-1">Previous Qualification</label><input disabled={!isEditing} value={a.previousQualification} className="w-full px-3 py-2 border rounded-xl disabled:bg-slate-50" /></div>
+                <div><label className="block text-slate-500 mb-1">Previous Institution</label><input disabled={!isEditing} value={a.previousInstitution} className="w-full px-3 py-2 border rounded-xl disabled:bg-slate-50" /></div>
+                <div><label className="block text-slate-500 mb-1">Board / University</label><input disabled={!isEditing} value={a.boardOrUniversity} className="w-full px-3 py-2 border rounded-xl disabled:bg-slate-50" /></div>
+                <div><label className="block text-slate-500 mb-1">Passing Year</label><input disabled={!isEditing} value={a.passingYear} className="w-full px-3 py-2 border rounded-xl disabled:bg-slate-50" /></div>
+                <div><label className="block text-slate-500 mb-1">Hall Ticket Number</label><input disabled={!isEditing} value={a.hallTicketNumber} className="w-full px-3 py-2 border rounded-xl disabled:bg-slate-50" /></div>
+                <div><label className="block text-slate-500 mb-1">Obtained Percentage</label><input disabled={!isEditing} value={`${a.percentage}%`} className="w-full px-3 py-2 border rounded-xl font-bold text-blue-600 disabled:bg-slate-50" /></div>
+              </div>
+            </div>
+
+            {isEditing && (
+              <div className="flex justify-end gap-2">
+                <button type="submit" className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs">
+                  Save Changes
+                </button>
+              </div>
+            )}
+          </form>
+        </div>
+      );
+    };
+
+    // --- REGISTRATION FORM (5-Step Wizard as per Requirement 5.E) ---
+    const RegistrationForm = ({ setActiveView }) => {
+      const { departments, programmes, courses, submitApplication } = useApp();
+      const [step, setStep] = useState(1);
+      const [agree, setAgree] = useState(false);
+      const [submittedApp, setSubmittedApp] = useState(null);
+
+      // Form state
+      const [personal, setPersonal] = useState({
+        fullName: 'Aarav Sharma',
+        dob: '2008-04-12',
+        gender: 'Male',
+        email: 'aarav.sharma@example.edu.in',
+        mobile: '+91 98450 12345',
+        parentName: 'Ramesh Sharma',
+        parentRelation: 'Father',
+        parentContact: '+91 98450 67891',
+        address: 'Bannerghatta Road',
+        city: 'Bengaluru',
+        state: 'Karnataka',
+        pincode: '560076',
+        category: 'General'
+      });
+
+      const [academic, setAcademic] = useState({
+        previousQualification: 'Senior Secondary (12th Standard)',
+        previousInstitution: 'Delhi Public School, Bangalore South',
+        boardOrUniversity: 'CBSE Board',
+        passingYear: '2026',
+        totalMarks: 500,
+        obtainedMarks: 468,
+        percentage: 93.6,
+        hallTicketNumber: 'CBSE-2026-1184920'
+      });
+
+      const [selectedDept, setSelectedDept] = useState(departments[0]?.id || 'dept_cse');
+      const filteredProgrammes = programmes.filter(p => p.departmentId === selectedDept);
+      const [selectedProg, setSelectedProg] = useState(filteredProgrammes[0]?.id || programmes[0]?.id);
+      const filteredCourses = courses.filter(c => c.programmeId === selectedProg);
+      const [selectedCourse, setSelectedCourse] = useState(filteredCourses[0]?.id || courses[0]?.id);
+
+      const [docs, setDocs] = useState([
+        { id: 'd1', name: 'Class_12_Marksheet.pdf', type: 'Marksheet', size: '1.4 MB', uploadDate: '2026-06-20', status: 'Pending Verification' },
+        { id: 'd2', name: 'Aadhaar_National_ID.pdf', type: 'ID Proof', size: '780 KB', uploadDate: '2026-06-20', status: 'Pending Verification' }
+      ]);
+
+      const handleAddDoc = (type) => {
+        setDocs([...docs, { id: 'd_' + Date.now(), name: `${type.replace(/\s+/g, '_')}.pdf`, type, size: '1.2 MB', uploadDate: new Date().toISOString().split('T')[0], status: 'Pending Verification' }]);
+      };
+
+      const handleFinalSubmit = (isDraft = false) => {
+        if (!isDraft && !agree) {
+          alert('Please check the declaration box before submitting.');
+          return;
+        }
+
+        const deptObj = departments.find(d => d.id === selectedDept);
+        const progObj = programmes.find(p => p.id === selectedProg);
+        const courseObj = courses.find(c => c.id === selectedCourse);
+
+        const created = submitApplication({
+          personalDetails: personal,
+          academicDetails: academic,
+          programmeSelection: {
+            departmentId: selectedDept,
+            departmentName: deptObj?.name || 'Computer Science and Engineering',
+            programmeId: selectedProg,
+            programmeName: progObj?.name || 'B.Tech in Computer Science and Engineering',
+            courseId: selectedCourse,
+            courseName: courseObj?.name || 'Core Curriculum',
+            semester: '1st Semester',
+            academicYear: '2026-2027'
+          },
+          documents: docs
+        }, isDraft);
+
+        setSubmittedApp(created);
+      };
+
+      if (submittedApp) {
+        return (
+          <div className="max-w-2xl mx-auto py-12 text-center bg-white p-8 rounded-3xl border border-slate-200 shadow-xl space-y-4">
+            <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-3xl mx-auto flex items-center justify-center">
+              <Icon name="check" className="w-10 h-10" />
+            </div>
+            <h2 className="text-2xl font-black text-slate-900">Application Acknowledged!</h2>
+            <p className="text-xs text-slate-500">Your registration has been submitted into the Apex admissions queue.</p>
+            <div className="p-4 bg-slate-50 rounded-2xl max-w-sm mx-auto text-xs text-left space-y-1">
+              <p>Reference: <strong className="font-mono text-blue-600">{submittedApp.applicationNumber}</strong></p>
+              <p>Candidate: <strong>{submittedApp.personalDetails.fullName}</strong></p>
+              <p>Programme: <strong>{submittedApp.programmeSelection.programmeName}</strong></p>
+              <p>Status: <strong className="text-amber-600">Submitted / Pending Review</strong></p>
+            </div>
+            <div className="flex justify-center gap-3 pt-3">
+              <button onClick={() => setActiveView('tracking')} className="px-5 py-2.5 bg-blue-600 text-white font-bold text-xs rounded-xl shadow-xs">
+                Track Application
+              </button>
+              <button onClick={() => setActiveView('student-dashboard')} className="px-4 py-2.5 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl">
+                Return to Dashboard
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="max-w-4xl mx-auto space-y-6 pb-12">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Student Course Registration Form</h1>
+            <p className="text-xs text-slate-500">Multi-Step Admission Wizard • Session 2026-2027</p>
+          </div>
+
+          {/* Stepper */}
+          <div className="grid grid-cols-5 gap-2 bg-white p-3 rounded-2xl border border-slate-200 text-xs">
+            {['1. Personal', '2. Academic', '3. Programme', '4. Documents', '5. Review'].map((label, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => { if (idx + 1 < step) setStep(idx + 1); }}
+                className={`p-2 rounded-xl text-center font-bold transition-all ${
+                  step === idx + 1 ? 'bg-blue-600 text-white shadow-xs' : idx + 1 < step ? 'bg-emerald-50 text-emerald-700' : 'text-slate-400'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {/* Step 1: Personal */}
+          {step === 1 && (
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4 text-xs">
+              <h3 className="font-bold text-slate-900 text-sm">Step 1: Personal Details</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div><label className="block text-slate-700 font-semibold mb-1">Full Legal Name *</label><input value={personal.fullName} onChange={e => setPersonal({...personal, fullName: e.target.value})} className="w-full px-3 py-2 border rounded-xl" /></div>
+                <div><label className="block text-slate-700 font-semibold mb-1">Date of Birth *</label><input type="date" value={personal.dob} onChange={e => setPersonal({...personal, dob: e.target.value})} className="w-full px-3 py-2 border rounded-xl" /></div>
+                <div><label className="block text-slate-700 font-semibold mb-1">Gender *</label>
+                  <select value={personal.gender} onChange={e => setPersonal({...personal, gender: e.target.value})} className="w-full px-3 py-2 border rounded-xl">
+                    <option>Male</option><option>Female</option><option>Other</option>
+                  </select>
+                </div>
+                <div><label className="block text-slate-700 font-semibold mb-1">Email Address *</label><input type="email" value={personal.email} onChange={e => setPersonal({...personal, email: e.target.value})} className="w-full px-3 py-2 border rounded-xl" /></div>
+                <div><label className="block text-slate-700 font-semibold mb-1">Mobile Number *</label><input value={personal.mobile} onChange={e => setPersonal({...personal, mobile: e.target.value})} className="w-full px-3 py-2 border rounded-xl" /></div>
+                <div><label className="block text-slate-700 font-semibold mb-1">Category *</label>
+                  <select value={personal.category} onChange={e => setPersonal({...personal, category: e.target.value})} className="w-full px-3 py-2 border rounded-xl">
+                    <option>General</option><option>OBC</option><option>SC</option><option>ST</option><option>EWS</option>
+                  </select>
+                </div>
+                <div><label className="block text-slate-700 font-semibold mb-1">Guardian Name *</label><input value={personal.parentName} onChange={e => setPersonal({...personal, parentName: e.target.value})} className="w-full px-3 py-2 border rounded-xl" /></div>
+                <div><label className="block text-slate-700 font-semibold mb-1">Guardian Phone *</label><input value={personal.parentContact} onChange={e => setPersonal({...personal, parentContact: e.target.value})} className="w-full px-3 py-2 border rounded-xl" /></div>
+                <div><label className="block text-slate-700 font-semibold mb-1">City *</label><input value={personal.city} onChange={e => setPersonal({...personal, city: e.target.value})} className="w-full px-3 py-2 border rounded-xl" /></div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 2: Academic */}
+          {step === 2 && (
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4 text-xs">
+              <h3 className="font-bold text-slate-900 text-sm">Step 2: Previous Academic Details</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div><label className="block text-slate-700 font-semibold mb-1">Previous Qualification *</label><input value={academic.previousQualification} onChange={e => setAcademic({...academic, previousQualification: e.target.value})} className="w-full px-3 py-2 border rounded-xl" /></div>
+                <div><label className="block text-slate-700 font-semibold mb-1">Previous Institution *</label><input value={academic.previousInstitution} onChange={e => setAcademic({...academic, previousInstitution: e.target.value})} className="w-full px-3 py-2 border rounded-xl" /></div>
+                <div><label className="block text-slate-700 font-semibold mb-1">Board / University *</label><input value={academic.boardOrUniversity} onChange={e => setAcademic({...academic, boardOrUniversity: e.target.value})} className="w-full px-3 py-2 border rounded-xl" /></div>
+                <div><label className="block text-slate-700 font-semibold mb-1">Hall Ticket Number *</label><input value={academic.hallTicketNumber} onChange={e => setAcademic({...academic, hallTicketNumber: e.target.value})} className="w-full px-3 py-2 border rounded-xl" /></div>
+                <div><label className="block text-slate-700 font-semibold mb-1">Passing Year *</label><input value={academic.passingYear} onChange={e => setAcademic({...academic, passingYear: e.target.value})} className="w-full px-3 py-2 border rounded-xl" /></div>
+                <div><label className="block text-slate-700 font-semibold mb-1">Total Marks *</label><input type="number" value={academic.totalMarks} onChange={e => setAcademic({...academic, totalMarks: Number(e.target.value)})} className="w-full px-3 py-2 border rounded-xl" /></div>
+                <div><label className="block text-slate-700 font-semibold mb-1">Obtained Marks *</label><input type="number" value={academic.obtainedMarks} onChange={e => setAcademic({...academic, obtainedMarks: Number(e.target.value)})} className="w-full px-3 py-2 border rounded-xl" /></div>
+                <div><label className="block text-slate-700 font-semibold mb-1">Percentage Calculated (%)</label><input disabled value={`${academic.percentage}%`} className="w-full px-3 py-2 border rounded-xl font-bold bg-slate-100" /></div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 3: Programme Cascading Selection */}
+          {step === 3 && (
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4 text-xs">
+              <h3 className="font-bold text-slate-900 text-sm">Step 3: Programme Selection (Cascading Matrix)</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1">Academic Department *</label>
+                  <select
+                    value={selectedDept}
+                    onChange={e => {
+                      const newDept = e.target.value;
+                      setSelectedDept(newDept);
+                      const progs = programmes.filter(p => p.departmentId === newDept);
+                      if (progs.length > 0) setSelectedProg(progs[0].id);
+                    }}
+                    className="w-full px-3 py-2.5 border rounded-xl"
+                  >
+                    {departments.map(d => (
+                      <option key={d.id} value={d.id}>{d.name} ({d.code}) - {d.totalSeats} Seats</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1">Degree Programme *</label>
+                  <select
+                    value={selectedProg}
+                    onChange={e => setSelectedProg(e.target.value)}
+                    className="w-full px-3 py-2.5 border rounded-xl"
+                  >
+                    {filteredProgrammes.map(p => (
+                      <option key={p.id} value={p.id}>{p.name} ({p.durationYears} Years)</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1">Course / Specialization Track *</label>
+                  <select
+                    value={selectedCourse}
+                    onChange={e => setSelectedCourse(e.target.value)}
+                    className="w-full px-3 py-2.5 border rounded-xl"
+                  >
+                    {filteredCourses.map(c => (
+                      <option key={c.id} value={c.id}>{c.code}: {c.name} ({c.credits} Credits)</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-slate-700 font-semibold mb-1">Entry Semester</label>
+                  <select className="w-full px-3 py-2.5 border rounded-xl">
+                    <option>1st Semester (Regular)</option>
+                    <option>3rd Semester (Lateral Entry)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 4: Documents Upload */}
+          {step === 4 && (
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4 text-xs">
+              <h3 className="font-bold text-slate-900 text-sm">Step 4: Document Upload Simulation</h3>
+              <p className="text-slate-500">Attach mandatory marksheets and government identification certificates.</p>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => handleAddDoc('Transfer Certificate')} className="px-3 py-1.5 border rounded-lg hover:border-blue-500 font-semibold">
+                  + Add Transfer Certificate
+                </button>
+                <button type="button" onClick={() => handleAddDoc('Category Certificate')} className="px-3 py-1.5 border rounded-lg hover:border-blue-500 font-semibold">
+                  + Add Category Certificate
+                </button>
+              </div>
+              <div className="space-y-2 pt-2">
+                {docs.map((d, i) => (
+                  <div key={d.id} className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex justify-between items-center">
+                    <div>
+                      <p className="font-bold text-slate-800">{d.name}</p>
+                      <p className="text-[10px] text-slate-400">{d.type} • {d.size}</p>
+                    </div>
+                    <button type="button" onClick={() => setDocs(docs.filter((_, idx) => idx !== i))} className="text-rose-500 hover:text-rose-700">
+                      <Icon name="trash" className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Step 5: Review & Submit */}
+          {step === 5 && (
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4 text-xs">
+              <h3 className="font-bold text-slate-900 text-sm">Step 5: Review and Submit Application</h3>
+              <div className="p-4 bg-slate-50 rounded-xl space-y-2">
+                <div className="flex justify-between items-center font-bold text-slate-800">
+                  <span>Candidate: {personal.fullName} ({personal.category})</span>
+                  <button type="button" onClick={() => setStep(1)} className="text-blue-600 underline">Edit Step 1</button>
+                </div>
+                <p>Score: <strong>{academic.percentage}%</strong> ({academic.obtainedMarks}/{academic.totalMarks}) • {academic.boardOrUniversity}</p>
+                <p>Programme Applied: <strong>{programmes.find(p => p.id === selectedProg)?.name}</strong></p>
+                <p>Documents Attached: <strong>{docs.length} certificates</strong></p>
+              </div>
+
+              <label className="flex items-start gap-2.5 p-3 bg-blue-50 border border-blue-200 rounded-xl cursor-pointer">
+                <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} className="mt-0.5" />
+                <span className="font-medium text-blue-950">
+                  I hereby solemnly declare that all personal and academic details provided are genuine and accurate.
+                </span>
+              </label>
+            </div>
+          )}
+
+          {/* Step Buttons */}
+          <div className="flex justify-between pt-2">
+            <div>
+              {step > 1 && (
+                <button type="button" onClick={() => setStep(step - 1)} className="px-4 py-2 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl">
+                  Previous Step
+                </button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => handleFinalSubmit(true)} className="px-4 py-2 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl">
+                Save Draft
+              </button>
+              {step < 5 ? (
+                <button type="button" onClick={() => setStep(step + 1)} className="px-6 py-2 bg-blue-600 text-white font-bold text-xs rounded-xl shadow-xs">
+                  Continue to Step {step + 1}
+                </button>
+              ) : (
+                <button type="button" onClick={() => handleFinalSubmit(false)} className="px-7 py-2 bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-md">
+                  Submit Application
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // --- APPLICATION TRACKING PAGE (with visual 5-stage timeline) ---
+    const ApplicationTracking = ({ setActiveView }) => {
+      const { applications, resubmitApplication } = useApp();
+      const [search, setSearch] = useState('APP-2026-CSE-1001');
+      const [app, setApp] = useState(applications[0]);
+      const [showResubmit, setShowResubmit] = useState(false);
+      const [resubmitText, setResubmitText] = useState('');
+
+      const handleSearch = (e) => {
+        e.preventDefault();
+        const found = applications.find(a => a.applicationNumber.toLowerCase().includes(search.toLowerCase()) || a.personalDetails.fullName.toLowerCase().includes(search.toLowerCase()));
+        if (found) { setApp(found); setShowResubmit(false); }
+        else alert('No application found matching query.');
+      };
+
+      const getTimelineIdx = (status) => {
+        if (status === 'Draft') return 0;
+        if (status === 'Submitted') return 1;
+        if (status === 'Under Verification' || status === 'Correction Required') return 2;
+        if (status === 'Resubmitted') return 3;
+        return 4; // Approved or Rejected
+      };
+
+      const timelineSteps = [
+        'Registration Started',
+        'Application Submitted',
+        'Documents Under Verification',
+        'Staff Review',
+        'Final Decision'
+      ];
+
+      const currentIdx = getTimelineIdx(app.status);
+
+      return (
+        <div className="max-w-4xl mx-auto space-y-6 pb-12">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Application Tracking Portal</h1>
+            <p className="text-xs text-slate-500">Live 5-stage status progress, timeline, and staff decisions</p>
+          </div>
+
+          <form onSubmit={handleSearch} className="flex gap-2">
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Enter Application No (e.g. APP-2026-CSE-1001 or APP-2026-IT-1003)"
+              className="flex-1 px-3 py-2.5 border border-slate-300 rounded-xl text-xs font-mono"
+            />
+            <button type="submit" className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs">
+              Search
+            </button>
+          </form>
+
+          {app && (
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-base font-black text-blue-700">{app.applicationNumber}</span>
+                    <StatusBadge status={app.status} />
+                  </div>
+                  <h2 className="text-lg font-bold text-slate-900 mt-1">{app.personalDetails.fullName}</h2>
+                  <p className="text-xs text-slate-500">{app.programmeSelection.programmeName}</p>
+                </div>
+
+                <div className="flex gap-2">
+                  {app.status === 'Approved' && (
+                    <button onClick={() => setActiveView('confirmation-slip')} className="px-4 py-2 bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5">
+                      <Icon name="download" className="w-4 h-4" /> Download Confirmation
+                    </button>
+                  )}
+                  {app.status === 'Correction Required' && (
+                    <button onClick={() => setShowResubmit(true)} className="px-4 py-2 bg-orange-600 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 animate-pulse">
+                      <Icon name="rotate" className="w-4 h-4" /> Edit & Resubmit
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* 5-Step Visual Timeline */}
+              <div className="space-y-2">
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest block">Review Stages</span>
+                <div className="grid grid-cols-5 gap-2 text-center text-xs">
+                  {timelineSteps.map((s, idx) => (
+                    <div key={idx} className="flex flex-col items-center">
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${
+                        idx <= currentIdx ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-400'
+                      }`}>
+                        {idx <= currentIdx ? '✓' : idx + 1}
+                      </div>
+                      <p className={`mt-2 font-bold leading-tight ${idx <= currentIdx ? 'text-slate-900' : 'text-slate-400'}`}>
+                        {s}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Staff Remarks */}
+              {app.staffRemarks && (
+                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs space-y-1">
+                  <p className="font-bold text-slate-800">Staff Review Remarks:</p>
+                  <p className="text-slate-600 leading-relaxed">{app.staffRemarks}</p>
+                </div>
+              )}
+
+              {/* Resubmit form */}
+              {showResubmit && (
+                <div className="p-4 bg-orange-50/70 border border-orange-200 rounded-2xl space-y-3 text-xs">
+                  <h4 className="font-bold text-orange-950">Candidate Resubmission Drawer</h4>
+                  <textarea
+                    rows="3"
+                    value={resubmitText}
+                    onChange={e => setResubmitText(e.target.value)}
+                    placeholder="Enter notes on corrected marksheets or details provided..."
+                    className="w-full px-3 py-2 border rounded-xl"
+                  ></textarea>
+                  <div className="flex justify-end gap-2">
+                    <button onClick={() => setShowResubmit(false)} className="px-3 py-1.5 bg-slate-200 text-slate-700 rounded-lg">Cancel</button>
+                    <button
+                      onClick={() => {
+                        resubmitApplication(app.id, resubmitText);
+                        setShowResubmit(false);
+                      }}
+                      className="px-4 py-1.5 bg-blue-600 text-white font-bold rounded-lg shadow-xs"
+                    >
+                      Resubmit for Staff Review
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // --- DOCUMENT MANAGEMENT PAGE ---
+    const DocumentManagement = ({ setActiveView }) => {
+      const { currentUser, applications, uploadDocument, deleteDocument } = useApp();
+      const app = applications.find(a => a.studentId === currentUser.id) || applications[0];
+      const docs = app.documents || [];
+
+      return (
+        <div className="max-w-4xl mx-auto space-y-6 pb-12">
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">Document Management Portal</h1>
+              <p className="text-xs text-slate-500">Upload, audit and verify certificates for {app.applicationNumber}</p>
+            </div>
+            <button
+              onClick={() => {
+                const docName = prompt('Enter document label:', 'Class 12th Migration Certificate');
+                if (docName) {
+                  uploadDocument(app.id, {
+                    id: 'doc_' + Date.now(),
+                    name: `${docName.replace(/\s+/g, '_')}.pdf`,
+                    type: docName,
+                    size: '1.5 MB',
+                    uploadDate: new Date().toISOString().split('T')[0],
+                    status: 'Pending Verification'
+                  });
+                }
+              }}
+              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs"
+            >
+              + Upload Document
+            </button>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+                <tr>
+                  <th className="py-3 px-4">Document Title</th>
+                  <th className="py-3 px-4">Type</th>
+                  <th className="py-3 px-4">Size</th>
+                  <th className="py-3 px-4">Upload Date</th>
+                  <th className="py-3 px-4">Verification Status</th>
+                  <th className="py-3 px-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-700">
+                {docs.map(d => (
+                  <tr key={d.id} className="hover:bg-slate-50">
+                    <td className="py-3 px-4 font-bold text-slate-900">{d.name}</td>
+                    <td className="py-3 px-4 text-slate-500">{d.type}</td>
+                    <td className="py-3 px-4 font-mono">{d.size}</td>
+                    <td className="py-3 px-4 text-slate-500">{d.uploadDate}</td>
+                    <td className="py-3 px-4"><StatusBadge status={d.status} /></td>
+                    <td className="py-3 px-4 text-right">
+                      <button onClick={() => deleteDocument(app.id, d.id)} className="text-rose-500 hover:text-rose-700 p-1">
+                        <Icon name="trash" className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    };
+
+    // --- CONFIRMATION SLIP (Printable Admission Slip) ---
+    const ConfirmationSlip = ({ setActiveView }) => {
+      const { currentUser, applications } = useApp();
+      const app = applications.find(a => a.studentId === currentUser.id && a.status === 'Approved') || applications.find(a => a.status === 'Approved') || applications[0];
+
+      return (
+        <div className="max-w-3xl mx-auto space-y-6 pb-12">
+          <div className="flex justify-between items-center no-print">
+            <button onClick={() => setActiveView('student-dashboard')} className="text-xs text-slate-500 hover:text-slate-800 flex items-center gap-1 font-semibold">
+              <Icon name="arrowLeft" className="w-3.5 h-3.5" /> Back to Dashboard
+            </button>
+            <button onClick={() => window.print()} className="px-4 py-2 bg-blue-600 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-2">
+              <Icon name="printer" className="w-4 h-4" /> Print Admission Slip
+            </button>
+          </div>
+
+          <div className="bg-white p-8 sm:p-12 rounded-3xl border-2 border-slate-300 shadow-xl space-y-6">
+            <div className="text-center pb-6 border-b-2 border-slate-800 space-y-1">
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900">APEX INSTITUTE OF TECHNOLOGY</h1>
+              <p className="text-[11px] font-bold text-slate-600 uppercase tracking-widest">
+                Approved by AICTE • Accredited NAAC 'A++' Grade • Bengaluru 560100
+              </p>
+              <p className="text-xs font-bold text-blue-700 pt-2">PROVISIONAL ADMISSION CONFIRMATION SLIP 2026-2027</p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 text-xs">
+              <div>
+                <p className="text-slate-400 text-[11px]">Application Reference No:</p>
+                <p className="font-mono font-black text-sm text-blue-700">{app.applicationNumber}</p>
+              </div>
+              <div>
+                <p className="text-slate-400 text-[11px]">Admission Status:</p>
+                <p className="font-bold text-emerald-700 uppercase">PROVISIONALLY ADMITTED</p>
+              </div>
+              <div>
+                <p className="text-slate-400 text-[11px]">Candidate Name:</p>
+                <p className="font-bold text-slate-900 text-sm">{app.personalDetails.fullName}</p>
+              </div>
+              <div>
+                <p className="text-slate-400 text-[11px]">Category / Quota:</p>
+                <p className="font-bold text-slate-800">{app.personalDetails.category} (Merit)</p>
+              </div>
+              <div>
+                <p className="text-slate-400 text-[11px]">Allotted Programme:</p>
+                <p className="font-bold text-slate-900">{app.programmeSelection.programmeName}</p>
+              </div>
+              <div>
+                <p className="text-slate-400 text-[11px]">Academic Department:</p>
+                <p className="font-bold text-slate-900">{app.programmeSelection.departmentName}</p>
+              </div>
+            </div>
+
+            <div className="pt-8 border-t border-slate-200 flex justify-between items-end text-xs">
+              <div className="text-[11px] text-slate-400">
+                <p>Issued on: {new Date().toLocaleDateString('en-IN')}</p>
+                <p>Digital Token: SEC-APX-PROV-CONFIRMED</p>
+              </div>
+              <div className="text-right">
+                <p className="font-serif font-bold text-sm text-slate-900">Dr. S. Radhakrishnan</p>
+                <p className="text-[11px] text-slate-500">Dean of Academic Admissions</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // --- STAFF DASHBOARD (Full Review, Search, Filters, CSV Export) ---
+    const StaffDashboard = ({ initialStatus = 'ALL', setActiveView }) => {
+      const { applications, departments, approveApplication, rejectApplication, requestCorrection } = useApp();
+
+      const [search, setSearch] = useState('');
+      const [status, setStatus] = useState(initialStatus);
+      const [dept, setDept] = useState('ALL');
+      const [selectedApp, setSelectedApp] = useState(null);
+
+      const [approveRemarks, setApproveRemarks] = useState('All credentials verified. Admission approved.');
+      const [showApprove, setShowApprove] = useState(false);
+
+      const [rejectReason, setRejectReason] = useState('');
+      const [showReject, setShowReject] = useState(false);
+
+      const [correctionText, setCorrectionText] = useState('');
+      const [showCorrection, setShowCorrection] = useState(false);
+
+      const filtered = useMemo(() => {
+        return applications.filter(a => {
+          const matchSearch = !search || a.applicationNumber.toLowerCase().includes(search.toLowerCase()) || a.personalDetails.fullName.toLowerCase().includes(search.toLowerCase());
+          const matchStatus = status === 'ALL' || a.status === status;
+          const matchDept = dept === 'ALL' || a.programmeSelection.departmentId === dept;
+          return matchSearch && matchStatus && matchDept;
+        });
+      }, [applications, search, status, dept]);
+
+      const handleExportCSV = () => {
+        const rows = filtered.map(a => [a.applicationNumber, `"${a.personalDetails.fullName}"`, `"${a.programmeSelection.departmentName}"`, a.academicDetails.percentage, a.status]);
+        const csv = [['App No', 'Name', 'Department', 'Percentage', 'Status'], ...rows].map(r => r.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'SRS_Applications.csv';
+        a.click();
+      };
+
+      return (
+        <div className="space-y-6 pb-12">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">Registration Staff Portal</h1>
+              <p className="text-xs text-slate-500">Applicant verification, document inspection & admission management</p>
+            </div>
+            <button onClick={handleExportCSV} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl flex items-center gap-1.5 self-start">
+              <Icon name="download" className="w-4 h-4" /> Export CSV ({filtered.length})
+            </button>
+          </div>
+
+          {/* Stats Bar */}
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            <StatsCard title="Total Intake" value={applications.length} iconName="file" color="blue" />
+            <StatsCard title="Pending" value={applications.filter(a => a.status === 'Submitted').length} iconName="clock" color="amber" />
+            <StatsCard title="Approved" value={applications.filter(a => a.status === 'Approved').length} iconName="check" color="emerald" />
+            <StatsCard title="Corrections" value={applications.filter(a => a.status === 'Correction Required').length} iconName="alert" color="purple" />
+            <StatsCard title="Rejected" value={applications.filter(a => a.status === 'Rejected').length} iconName="x" color="rose" />
+          </div>
+
+          {/* Search & Filter Bar */}
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap gap-2 text-xs">
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search candidate name or app number..."
+              className="flex-1 min-w-[200px] px-3 py-2 border rounded-xl"
+            />
+            <select value={status} onChange={e => setStatus(e.target.value)} className="px-3 py-2 border rounded-xl">
+              <option value="ALL">All Statuses</option>
+              <option value="Submitted">Submitted / Pending</option>
+              <option value="Correction Required">Correction Required</option>
+              <option value="Resubmitted">Resubmitted</option>
+              <option value="Approved">Approved</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+            <select value={dept} onChange={e => setDept(e.target.value)} className="px-3 py-2 border rounded-xl">
+              <option value="ALL">All Departments</option>
+              {departments.map(d => <option key={d.id} value={d.id}>{d.name} ({d.code})</option>)}
+            </select>
+          </div>
+
+          {/* Applications Table */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+                <tr>
+                  <th className="py-3 px-4">Application No</th>
+                  <th className="py-3 px-4">Candidate</th>
+                  <th className="py-3 px-4">Programme & Dept</th>
+                  <th className="py-3 px-4">Score (%)</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-700">
+                {filtered.map(app => (
+                  <tr key={app.id} className="hover:bg-slate-50">
+                    <td className="py-3 px-4 font-mono font-bold text-blue-700">{app.applicationNumber}</td>
+                    <td className="py-3 px-4">
+                      <p className="font-bold text-slate-900">{app.personalDetails.fullName}</p>
+                      <p className="text-[10px] text-slate-400">{app.personalDetails.email}</p>
+                    </td>
+                    <td className="py-3 px-4">
+                      <p className="font-semibold text-slate-800">{app.programmeSelection.programmeName}</p>
+                      <p className="text-[10px] text-slate-400">{app.programmeSelection.departmentName}</p>
+                    </td>
+                    <td className="py-3 px-4 font-bold">{app.academicDetails.percentage}%</td>
+                    <td className="py-3 px-4"><StatusBadge status={app.status} /></td>
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        onClick={() => setSelectedApp(app)}
+                        className="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white font-bold rounded-lg border border-blue-200"
+                      >
+                        Inspect & Review
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Application Review Modal */}
+          {selectedApp && (
+            <Modal
+              isOpen={!!selectedApp}
+              onClose={() => setSelectedApp(null)}
+              title={`Review Application: ${selectedApp.applicationNumber}`}
+              subtitle={`${selectedApp.personalDetails.fullName} • ${selectedApp.programmeSelection.programmeName}`}
+              maxWidth="max-w-3xl"
+            >
+              <div className="space-y-4 text-xs">
+                <div className="flex justify-between items-center p-3 bg-slate-50 rounded-xl">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold">Status:</span>
+                    <StatusBadge status={selectedApp.status} />
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setShowCorrection(true)}
+                      className="px-3 py-1.5 bg-orange-50 text-orange-700 border border-orange-200 font-bold rounded-lg"
+                    >
+                      Request Correction
+                    </button>
+                    <button
+                      onClick={() => setShowReject(true)}
+                      className="px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 font-bold rounded-lg"
+                    >
+                      Reject
+                    </button>
+                    <button
+                      onClick={() => setShowApprove(true)}
+                      className="px-4 py-1.5 bg-emerald-600 text-white font-bold rounded-lg shadow-xs"
+                    >
+                      Approve
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 p-4 bg-slate-50 rounded-xl">
+                  <div>Full Name: <strong>{selectedApp.personalDetails.fullName}</strong></div>
+                  <div>Category: <strong>{selectedApp.personalDetails.category}</strong></div>
+                  <div>Score: <strong>{selectedApp.academicDetails.percentage}%</strong> ({selectedApp.academicDetails.boardOrUniversity})</div>
+                  <div>Qualifying Exam: <strong>{selectedApp.academicDetails.previousQualification}</strong></div>
+                  <div>Mobile: <strong>{selectedApp.personalDetails.mobile}</strong></div>
+                  <div>Department: <strong>{selectedApp.programmeSelection.departmentName}</strong></div>
+                </div>
+
+                <div className="space-y-2">
+                  <h4 className="font-bold text-slate-800">Uploaded Certificates ({selectedApp.documents.length})</h4>
+                  {selectedApp.documents.map(d => (
+                    <div key={d.id} className="p-3 bg-white border rounded-xl flex justify-between items-center">
+                      <div>
+                        <p className="font-bold text-slate-900">{d.name}</p>
+                        <p className="text-[10px] text-slate-400">{d.type} • {d.size}</p>
+                      </div>
+                      <StatusBadge status={d.status} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Modal>
+          )}
+
+          {/* Confirm Dialogs */}
+          {showApprove && (
+            <Modal isOpen={showApprove} onClose={() => setShowApprove(false)} title="Approve Application" maxWidth="max-w-sm">
+              <div className="space-y-3 text-xs">
+                <p>Confirm approval of <strong>{selectedApp.applicationNumber}</strong> for candidate {selectedApp.personalDetails.fullName}?</p>
+                <input type="text" value={approveRemarks} onChange={e => setApproveRemarks(e.target.value)} className="w-full px-3 py-2 border rounded-xl" />
+                <div className="flex justify-end gap-2 pt-2">
+                  <button onClick={() => setShowApprove(false)} className="px-3 py-1.5 bg-slate-100 rounded-lg">Cancel</button>
+                  <button
+                    onClick={() => {
+                      approveApplication(selectedApp.id, approveRemarks);
+                      setShowApprove(false);
+                      setSelectedApp(null);
+                    }}
+                    className="px-4 py-1.5 bg-emerald-600 text-white font-bold rounded-lg"
+                  >
+                    Confirm Approval
+                  </button>
+                </div>
+              </div>
+            </Modal>
+          )}
+
+          {showReject && (
+            <Modal isOpen={showReject} onClose={() => setShowReject(false)} title="Reject Application" maxWidth="max-w-sm">
+              <div className="space-y-3 text-xs">
+                <p>Provide mandatory reason for rejection of <strong>{selectedApp.applicationNumber}</strong>:</p>
+                <textarea rows="3" required value={rejectReason} onChange={e => setRejectReason(e.target.value)} placeholder="e.g. Below 60% aggregate cutoff threshold" className="w-full px-3 py-2 border rounded-xl"></textarea>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button onClick={() => setShowReject(false)} className="px-3 py-1.5 bg-slate-100 rounded-lg">Cancel</button>
+                  <button
+                    onClick={() => {
+                      if (rejectReason.trim()) {
+                        rejectApplication(selectedApp.id, rejectReason);
+                        setShowReject(false);
+                        setSelectedApp(null);
+                      }
+                    }}
+                    className="px-4 py-1.5 bg-rose-600 text-white font-bold rounded-lg"
+                  >
+                    Confirm Rejection
+                  </button>
+                </div>
+              </div>
+            </Modal>
+          )}
+
+          {showCorrection && (
+            <Modal isOpen={showCorrection} onClose={() => setShowCorrection(false)} title="Request Correction" maxWidth="max-w-sm">
+              <div className="space-y-3 text-xs">
+                <p>Specify the defects candidate must rectify before re-reviewing <strong>{selectedApp.applicationNumber}</strong>:</p>
+                <textarea rows="3" required value={correctionText} onChange={e => setCorrectionText(e.target.value)} placeholder="e.g. Scanned 12th marksheet is unreadable. Re-upload color scan." className="w-full px-3 py-2 border rounded-xl"></textarea>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button onClick={() => setShowCorrection(false)} className="px-3 py-1.5 bg-slate-100 rounded-lg">Cancel</button>
+                  <button
+                    onClick={() => {
+                      if (correctionText.trim()) {
+                        requestCorrection(selectedApp.id, correctionText);
+                        setShowCorrection(false);
+                        setSelectedApp(null);
+                      }
+                    }}
+                    className="px-4 py-1.5 bg-orange-600 text-white font-bold rounded-lg"
+                  >
+                    Send Correction Request
+                  </button>
+                </div>
+              </div>
+            </Modal>
+          )}
+        </div>
+      );
+    };
+
+    // --- COORDINATOR DASHBOARD ---
+    const CoordinatorDashboard = () => {
+      const { departments, applications, programmes } = useApp();
+      const cseDept = departments.find(d => d.code === 'CSE') || departments[0];
+      const deptApps = applications.filter(a => a.programmeSelection.departmentId === cseDept.id);
+
+      return (
+        <div className="space-y-6 pb-12">
+          <div className="bg-gradient-to-r from-purple-900 to-slate-900 text-white p-6 sm:p-8 rounded-3xl">
+            <h1 className="text-2xl font-black">{cseDept.name} ({cseDept.code})</h1>
+            <p className="text-xs text-purple-200 mt-1">Department Coordinator Workspace • Restricted View</p>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatsCard title="Dept Applications" value={deptApps.length} iconName="users" color="purple" />
+            <StatsCard title="Approved Admitted" value={deptApps.filter(a => a.status === 'Approved').length} iconName="check" color="emerald" />
+            <StatsCard title="Pending Review" value={deptApps.filter(a => a.status === 'Submitted').length} iconName="clock" color="amber" />
+            <StatsCard title="Capacity" value={cseDept.totalSeats} subtitle="Sanctioned Intake" iconName="building" color="blue" />
+          </div>
+
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
+            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Programme Allotment Status</h3>
+            <div className="space-y-3">
+              {programmes.filter(p => p.departmentId === cseDept.id).map(p => {
+                const count = deptApps.filter(a => a.programmeSelection.programmeId === p.id && a.status === 'Approved').length;
+                const pct = Math.min(100, Math.round((count / p.totalSeats) * 100));
+                return (
+                  <div key={p.id} className="space-y-1 text-xs">
+                    <div className="flex justify-between font-bold">
+                      <span>{p.name}</span>
+                      <span>{count} / {p.totalSeats} seats ({pct}%)</span>
+                    </div>
+                    <div className="w-full bg-slate-100 rounded-full h-2">
+                      <div className="bg-purple-600 h-2 rounded-full" style={{ width: `${pct}%` }}></div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // --- HOD DASHBOARD ---
+    const HodDashboard = ({ setActiveView }) => {
+      const { departments, applications } = useApp();
+      const cseDept = departments.find(d => d.code === 'CSE') || departments[0];
+      const deptApps = applications.filter(a => a.programmeSelection.departmentId === cseDept.id);
+
+      return (
+        <div className="space-y-6 pb-12">
+          <div className="bg-gradient-to-r from-amber-950 via-slate-900 to-blue-950 text-white p-6 sm:p-8 rounded-3xl">
+            <h1 className="text-2xl font-black">Head of Department (HOD) Console</h1>
+            <p className="text-xs text-amber-200 mt-1">{cseDept.name} • Strategic Overview & Audit Access</p>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatsCard title="Total Candidates" value={deptApps.length} iconName="users" color="amber" />
+            <StatsCard title="Confirmed Seats" value={deptApps.filter(a => a.status === 'Approved').length} iconName="check" color="emerald" />
+            <StatsCard title="Pending Checks" value={deptApps.filter(a => a.status === 'Submitted').length} iconName="clock" color="blue" />
+            <StatsCard title="YoY Intake Growth" value="+22.5%" subtitle="Session 2026 vs 2025" iconName="chart" color="purple" />
+          </div>
+
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
+            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Year-Over-Year Intake Comparison</h3>
+            <div className="space-y-3 text-xs">
+              <div>
+                <div className="flex justify-between mb-1"><span>Historical Session 2025-2026</span><span className="font-bold">196 Registered</span></div>
+                <div className="w-full bg-slate-200 h-2 rounded-full"><div className="bg-slate-500 h-2 rounded-full" style={{ width: '70%' }}></div></div>
+              </div>
+              <div>
+                <div className="flex justify-between mb-1"><span>Current Session 2026-2027</span><span className="font-bold text-emerald-600">240 Target Capacity</span></div>
+                <div className="w-full bg-slate-200 h-2 rounded-full"><div className="bg-emerald-600 h-2 rounded-full" style={{ width: '85%' }}></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // --- ADMINISTRATOR DASHBOARD ---
+    const AdminDashboard = () => {
+      const { departments, programmes, courses, addDepartment, deleteDepartment, addProgramme, deleteProgramme, settings, setSettings } = useApp();
+      const [tab, setTab] = useState('departments');
+
+      const [newDeptCode, setNewDeptCode] = useState('');
+      const [newDeptName, setNewDeptName] = useState('');
+
+      const handleAddDept = (e) => {
+        e.preventDefault();
+        if (newDeptCode && newDeptName) {
+          addDepartment({ code: newDeptCode.toUpperCase(), name: newDeptName, hodName: 'Faculty Incharge', hodEmail: 'dept@apextech.edu.in', totalSeats: 120, activeProgrammesCount: 1 });
+          setNewDeptCode('');
+          setNewDeptName('');
+        }
+      };
+
+      return (
+        <div className="space-y-6 pb-12">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">System Administration Console</h1>
+            <p className="text-xs text-slate-500">Configure Academic Departments, Programmes, Dates & System Settings</p>
+          </div>
+
+          <div className="flex gap-2 border-b border-slate-200 text-xs font-bold">
+            {['departments', 'programmes', 'courses', 'settings'].map(t => (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                className={`py-2 px-4 border-b-2 capitalize ${tab === t ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-400'}`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'departments' && (
+            <div className="space-y-4">
+              <form onSubmit={handleAddDept} className="flex gap-2 bg-white p-4 rounded-2xl border text-xs">
+                <input placeholder="Dept Code (e.g. AI-DS)" value={newDeptCode} onChange={e => setNewDeptCode(e.target.value)} className="px-3 py-2 border rounded-xl font-mono uppercase" required />
+                <input placeholder="Department Full Name" value={newDeptName} onChange={e => setNewDeptName(e.target.value)} className="flex-1 px-3 py-2 border rounded-xl" required />
+                <button type="submit" className="px-4 py-2 bg-blue-600 text-white font-bold rounded-xl shadow-xs">+ Add Department</button>
+              </form>
+
+              <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+                    <tr><th className="py-3 px-4">Code</th><th className="py-3 px-4">Name</th><th className="py-3 px-4">Seats</th><th className="py-3 px-4 text-right">Action</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {departments.map(d => (
+                      <tr key={d.id}>
+                        <td className="py-3 px-4 font-mono font-bold text-blue-700">{d.code}</td>
+                        <td className="py-3 px-4 font-bold">{d.name}</td>
+                        <td className="py-3 px-4 font-mono">{d.totalSeats}</td>
+                        <td className="py-3 px-4 text-right">
+                          <button onClick={() => deleteDepartment(d.id)} className="text-rose-500 hover:text-rose-700"><Icon name="trash" className="w-4 h-4" /></button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {tab === 'programmes' && (
+            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+                  <tr><th className="py-3 px-4">Code</th><th className="py-3 px-4">Programme Name</th><th className="py-3 px-4">Duration</th><th className="py-3 px-4">Seats</th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {programmes.map(p => (
+                    <tr key={p.id}>
+                      <td className="py-3 px-4 font-mono font-bold text-indigo-700">{p.code}</td>
+                      <td className="py-3 px-4 font-bold">{p.name}</td>
+                      <td className="py-3 px-4">{p.durationYears} Years</td>
+                      <td className="py-3 px-4 font-mono">{p.totalSeats}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {tab === 'courses' && (
+            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+                  <tr><th className="py-3 px-4">Code</th><th className="py-3 px-4">Specialization Title</th><th className="py-3 px-4">Credits</th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {courses.map(c => (
+                    <tr key={c.id}>
+                      <td className="py-3 px-4 font-mono font-bold text-blue-700">{c.code}</td>
+                      <td className="py-3 px-4 font-bold">{c.name}</td>
+                      <td className="py-3 px-4 font-mono">{c.credits}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {tab === 'settings' && (
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 max-w-xl space-y-4 text-xs">
+              <h3 className="font-bold text-slate-900">Registration Portal Settings</h3>
+              <div>
+                <label className="block text-slate-600 mb-1">Active Academic Session</label>
+                <input value={settings.academicYear} onChange={e => setSettings({...settings, academicYear: e.target.value})} className="w-full px-3 py-2 border rounded-xl" />
+              </div>
+              <div>
+                <label className="block text-slate-600 mb-1">Application Normal Deadline</label>
+                <input type="date" value={settings.applicationDeadline} onChange={e => setSettings({...settings, applicationDeadline: e.target.value})} className="w-full px-3 py-2 border rounded-xl" />
+              </div>
+              <label className="flex items-center gap-2 cursor-pointer pt-2">
+                <input type="checkbox" checked={settings.portalOpen} onChange={e => setSettings({...settings, portalOpen: e.target.checked})} className="rounded" />
+                <span className="font-semibold text-slate-800">Registration Portal Accepting Live Applications</span>
+              </label>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // --- REPORTS & ANALYTICS PAGE (Charts, Graphs, CSV Export, Print) ---
+    const ReportsAnalytics = () => {
+      const { applications, departments } = useApp();
+
+      const approved = applications.filter(a => a.status === 'Approved').length;
+      const pending = applications.filter(a => a.status === 'Submitted').length;
+      const rejected = applications.filter(a => a.status === 'Rejected').length;
+
+      return (
+        <div className="space-y-6 pb-12">
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">Reports & Admission Analytics</h1>
+              <p className="text-xs text-slate-500">Demographic Distribution, Conversion Ratios & Department Intake</p>
+            </div>
+            <button onClick={() => window.print()} className="px-4 py-2 bg-blue-600 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-2">
+              <Icon name="printer" className="w-4 h-4" /> Print Reports
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatsCard title="Total Registrations" value={applications.length} iconName="file" color="blue" />
+            <StatsCard title="Total Admitted" value={approved} subtitle={`${((approved/applications.length)*100).toFixed(1)}% Conversion`} iconName="check" color="emerald" />
+            <StatsCard title="Under Verification" value={pending} iconName="clock" color="amber" />
+            <StatsCard title="Disqualified" value={rejected} iconName="x" color="rose" />
+          </div>
+
+          {/* Department Breakdown Bar Graph */}
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
+            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Department-Wise Registration Distribution</h3>
+            <div className="space-y-3">
+              {departments.map(d => {
+                const count = applications.filter(a => a.programmeSelection.departmentId === d.id).length;
+                const pct = Math.round((count / applications.length) * 100) || 5;
+                return (
+                  <div key={d.id} className="space-y-1 text-xs">
+                    <div className="flex justify-between">
+                      <span className="font-bold text-slate-800">{d.name} ({d.code})</span>
+                      <span className="font-mono text-slate-500">{count} Applicants ({pct}%)</span>
+                    </div>
+                    <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                      <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${pct}%` }}></div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // --- MAIN APP COMPONENT ---
+    const App = () => {
+      const [activeView, setActiveView] = useState('landing');
+      const [sidebarOpen, setSidebarOpen] = useState(false);
+
+      const isPublic = activeView === 'landing' || activeView === 'login-student' || activeView === 'login-staff' || activeView === 'register-student';
+
+      return (
+        <AppProvider>
+          <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+            <Navbar activeView={activeView} setActiveView={setActiveView} onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
+            <div className="flex-1 flex">
+              {!isPublic && (
+                <Sidebar
+                  activeView={activeView}
+                  setActiveView={setActiveView}
+                  isOpen={sidebarOpen}
+                  onClose={() => setSidebarOpen(false)}
+                />
+              )}
+              <main className={`flex-1 transition-all duration-300 ${!isPublic ? 'lg:pl-64 p-4 sm:p-6 lg:p-8' : ''}`}>
+                {activeView === 'landing' && <LandingPage setActiveView={setActiveView} />}
+                {activeView === 'login-student' && <StudentLoginPage setActiveView={setActiveView} />}
+                {activeView === 'login-staff' && <StaffLoginPage setActiveView={setActiveView} />}
+                {activeView === 'register-student' && <StudentRegisterPage setActiveView={setActiveView} />}
+                {activeView === 'student-dashboard' && <StudentDashboard setActiveView={setActiveView} />}
+                {activeView === 'my-applications' && <StudentDashboard setActiveView={setActiveView} />}
+                {activeView === 'student-profile' && <StudentProfile setActiveView={setActiveView} />}
+                {activeView === 'new-registration' && <RegistrationForm setActiveView={setActiveView} />}
+                {activeView === 'tracking' && <ApplicationTracking setActiveView={setActiveView} />}
+                {activeView === 'documents' && <DocumentManagement setActiveView={setActiveView} />}
+                {activeView === 'confirmation-slip' && <ConfirmationSlip setActiveView={setActiveView} />}
+                {activeView === 'staff-dashboard' && <StaffDashboard initialStatus="ALL" setActiveView={setActiveView} />}
+                {activeView === 'staff-all-apps' && <StaffDashboard initialStatus="ALL" setActiveView={setActiveView} />}
+                {activeView === 'staff-pending-apps' && <StaffDashboard initialStatus="Submitted" setActiveView={setActiveView} />}
+                {activeView === 'staff-approved-apps' && <StaffDashboard initialStatus="Approved" setActiveView={setActiveView} />}
+                {activeView === 'staff-rejected-apps' && <StaffDashboard initialStatus="Rejected" setActiveView={setActiveView} />}
+                {activeView === 'coordinator-dashboard' && <CoordinatorDashboard setActiveView={setActiveView} />}
+                {activeView === 'coordinator-dept-apps' && <CoordinatorDashboard setActiveView={setActiveView} />}
+                {activeView === 'coordinator-programme-overview' && <CoordinatorDashboard setActiveView={setActiveView} />}
+                {activeView === 'coordinator-progress' && <CoordinatorDashboard setActiveView={setActiveView} />}
+                {activeView === 'hod-dashboard' && <HodDashboard setActiveView={setActiveView} />}
+                {activeView === 'hod-dept-overview' && <HodDashboard setActiveView={setActiveView} />}
+                {activeView === 'hod-student-stats' && <HodDashboard setActiveView={setActiveView} />}
+                {activeView === 'admin-dashboard' && <AdminDashboard setActiveView={setActiveView} />}
+                {activeView === 'admin-users' && <AdminDashboard setActiveView={setActiveView} />}
+                {activeView === 'admin-departments' && <AdminDashboard setActiveView={setActiveView} />}
+                {activeView === 'admin-programmes' && <AdminDashboard setActiveView={setActiveView} />}
+                {activeView === 'admin-courses' && <AdminDashboard setActiveView={setActiveView} />}
+                {activeView === 'admin-academic-years' && <AdminDashboard setActiveView={setActiveView} />}
+                {activeView === 'admin-settings' && <AdminDashboard setActiveView={setActiveView} />}
+                {activeView === 'reports' && <ReportsAnalytics />}
+              </main>
+            </div>
+            {/* Footer */}
+            <footer className="bg-slate-900 text-slate-400 text-xs py-8 px-4 border-t border-slate-800 mt-auto text-center space-y-2">
+              <p className="font-bold text-white">APEX INSTITUTE OF TECHNOLOGY • STUDENT REGISTRATION SYSTEM</p>
+              <p className="text-slate-500">Approved by AICTE, Affiliated to State Tech University, Accredited NAAC 'A++' Grade • Bengaluru 560100</p>
+              <p className="text-slate-600 text-[11px]">© 2026 Apex Institute of Technology. Demonstration Mode with Browser LocalStorage Persistence.</p>
+            </footer>
+          </div>
+        </AppProvider>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
